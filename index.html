@@ -14,7 +14,7 @@
   --painel:#102b4b;
   --painel2:#0c2545;
   --dourado:#f0c45b;
-  --texto:#ffffff;
+  --texto:#fff;
   --suave:#cbd5e1;
   --borda:#294767;
 }
@@ -84,10 +84,7 @@ nav a:hover{color:var(--dourado)}
   cursor:pointer;
   margin:5px;
 }
-.botao-sec{
-  background:#45617e;
-  color:white;
-}
+.botao-sec{background:#45617e;color:white}
 button:disabled{opacity:.55;cursor:not-allowed}
 section{
   max-width:1050px;
@@ -100,10 +97,7 @@ section{
   margin-bottom:25px;
   font-size:25px;
 }
-.subtitulo{
-  color:var(--dourado);
-  margin-bottom:10px;
-}
+.subtitulo{color:var(--dourado);margin-bottom:10px}
 .cards,.grupos,.duas-colunas{
   display:grid;
   grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
@@ -286,7 +280,7 @@ footer{
       <label for="senha">Palavra-passe</label>
       <input id="senha" type="password" autocomplete="current-password" required>
 
-      <button class="botao" type="submit">Entrar</button>
+      <button class="botao" type="submit" id="btnEntrar">Entrar</button>
     </form>
     <p id="mensagemLogin"></p>
     <small>Entra com a conta autorizada.</small>
@@ -296,11 +290,12 @@ footer{
     <h3 class="subtitulo">Painel de Administração</h3>
     <p>Sessão: <span id="emailAdmin"></span></p>
     <button class="botao botao-sec" id="btnSair">Terminar sessão</button>
+    <button class="botao" id="btnAtualizar">Atualizar inscrições</button>
 
     <div class="aviso">
-      A aprovação abaixo é uma verificação administrativa de apoio.
-      O limite de 16 equipas e de 4 por grupo ainda precisa de validação
-      segura no servidor antes da abertura pública.
+      Inscrições antigas ou incompletas precisam de revisão.
+      A aprovação deve respeitar o limite de 16 equipas e 4 por grupo.
+      As regras de segurança do Firestore também devem proteger estes limites.
     </div>
 
     <h3 class="subtitulo" style="margin-top:20px">Inscrições recebidas</h3>
@@ -325,7 +320,7 @@ footer{
 <script>
 "use strict";
 
-/* CONFIGURAÇÃO DO FIREBASE DO PROJECTO */
+/* CONFIGURAÇÃO DO FIREBASE */
 const firebaseConfig = {
   apiKey: "AIzaSyASDUJyPBXpOH7qg_--FNXFf4Rdtn-c1II",
   authDomain: "revelacao-kalossombecua.firebaseapp.com",
@@ -360,26 +355,46 @@ function mostrarPainel(user) {
 }
 
 function erroTexto(error) {
+  console.error(error);
+
   if (error && error.code === "permission-denied") {
     return "Acesso negado pelas regras do Firebase.";
   }
-  if (error && error.code === "auth/invalid-credential") {
+
+  if (error && (
+    error.code === "auth/invalid-credential" ||
+    error.code === "auth/wrong-password" ||
+    error.code === "auth/user-not-found"
+  )) {
     return "E-mail ou palavra-passe incorrectos.";
   }
+
+  if (error && error.code === "auth/network-request-failed") {
+    return "Problema de ligação à Internet.";
+  }
+
   return "Ocorreu um erro. Verifica a ligação e tenta novamente.";
 }
 
 function textoSeguro(valor) {
-  return String(valor == null ? "" : valor);
+  return String(valor == null ? "" : valor).trim();
 }
 
+function normalizarEstado(valor) {
+  return textoSeguro(valor).toLowerCase();
+}
+
+/* VERIFICAÇÃO DA CONTA ADMINISTRADORA */
 async function verificarAdministrador(user) {
   try {
     const doc = await db.collection("Admins").doc(user.uid).get();
 
-    if (!doc.exists ||
-        doc.data().role !== "admin" ||
-        doc.data().ativo !== true) {
+    if (
+      !doc.exists ||
+      doc.data().role !== "admin" ||
+      doc.data().ativo !== true
+    ) {
+      utilizadorAtual = null;
       await auth.signOut();
       mostrarLogin("Esta conta não está autorizada como administradora.");
       return;
@@ -390,13 +405,35 @@ async function verificarAdministrador(user) {
     await carregarInscricoes();
 
   } catch (error) {
-    console.error(error);
+    utilizadorAtual = null;
     mostrarLogin(erroTexto(error));
   }
 }
 
+/* VERIFICAÇÃO DOS DADOS DA EQUIPA */
+function verificarDados(item) {
+  const nome = textoSeguro(item.nomeEquipa || item.equipa);
+  const responsavel = textoSeguro(item.responsavel);
+  const telefone = textoSeguro(item.telefone || item.contacto);
+  const zona = textoSeguro(item.zona);
+
+  const faltam = [];
+
+  if (!nome) faltam.push("nome da equipa");
+  if (!responsavel) faltam.push("responsável");
+  if (!telefone) faltam.push("contacto");
+  if (!zona) faltam.push("zona");
+
+  return {
+    valido: faltam.length === 0,
+    faltam
+  };
+}
+
+/* CARREGAR INSCRIÇÕES */
 async function carregarInscricoes() {
   if (!utilizadorAtual || aCarregar) return;
+
   aCarregar = true;
   listaInscricoes.textContent = "";
   mensagem.textContent = "A carregar inscrições...";
@@ -404,58 +441,91 @@ async function carregarInscricoes() {
   try {
     const snapshot = await db.collection("Inscricoes").get();
 
-    mensagem.textContent =
-      snapshot.size + " documento(s) encontrado(s).";
-
-    if (snapshot.empty) {
-      listaInscricoes.textContent = "Ainda não existem inscrições.";
-      atualizarGrupos([]);
-      return;
-    }
-
     const documentos = [];
+
     snapshot.forEach(doc => {
-      documentos.push({ id: doc.id, ...doc.data() });
+      documentos.push({
+        id: doc.id,
+        ...doc.data()
+      });
     });
 
     atualizarGrupos(documentos);
+
+    mensagem.textContent =
+      documentos.length + " documento(s) encontrado(s).";
+
+    if (documentos.length === 0) {
+      listaInscricoes.textContent = "Ainda não existem inscrições.";
+      return;
+    }
 
     documentos.forEach(item => {
       const caixa = document.createElement("div");
       caixa.className = "item";
 
+      const nome = textoSeguro(item.nomeEquipa || item.equipa);
+      const responsavel = textoSeguro(item.responsavel);
+      const telefone = textoSeguro(item.telefone || item.contacto);
+      const zona = textoSeguro(item.zona);
+
+      const estado = normalizarEstado(item.estado);
+      const estadoAntigo = textoSeguro(item.Estado);
+
       const titulo = document.createElement("h3");
       titulo.className = "subtitulo";
-      titulo.textContent = "Equipa: " +
-        textoSeguro(item.nomeEquipa || item.equipa || "Não informada");
+      titulo.textContent = "Equipa: " + (nome || "Não informada");
 
       const dados = document.createElement("p");
-      dados.textContent =
-        "Responsável: " + textoSeguro(item.responsavel || "Não informado");
+      dados.textContent = "Responsável: " + (responsavel || "Não informado");
 
-      const telefone = document.createElement("p");
-      telefone.textContent =
-        "Contacto: " + textoSeguro(item.telefone || item.contacto || "Não informado");
+      const contacto = document.createElement("p");
+      contacto.textContent = "Contacto: " + (telefone || "Não informado");
 
-      const zona = document.createElement("p");
-      zona.textContent =
-        "Zona: " + textoSeguro(item.zona || "Não informada");
+      const local = document.createElement("p");
+      local.textContent = "Zona: " + (zona || "Não informada");
 
-      const estado = document.createElement("p");
-      estado.innerHTML = "";
-      estado.textContent =
-        "Estado: " + textoSeguro(item.estado || item.Estado || "Pendente");
+      const estadoTexto = document.createElement("p");
+      estadoTexto.className = "status";
+
+      if (estado === "pendente") {
+        estadoTexto.textContent = "Estado: Pendente";
+      } else if (estado === "aprovada") {
+        estadoTexto.textContent = "Estado: Aprovada";
+      } else if (estado === "rejeitada") {
+        estadoTexto.textContent = "Estado: Rejeitada";
+      } else if (estadoAntigo) {
+        estadoTexto.textContent =
+          "Estado: Registo antigo — revisão necessária (" +
+          estadoAntigo + ")";
+      } else {
+        estadoTexto.textContent =
+          "Estado: Não reconhecido — revisão necessária";
+      }
 
       const grupo = document.createElement("p");
       grupo.textContent =
-        "Grupo: " + textoSeguro(item.grupo || "Não informado");
+        "Grupo: " + (textoSeguro(item.grupo) || "Não atribuído");
 
-      caixa.append(titulo, dados, telefone, zona, estado, grupo);
+      caixa.append(
+        titulo,
+        dados,
+        contacto,
+        local,
+        estadoTexto,
+        grupo
+      );
 
-      const estadoAtual = String(item.estado || "").toLowerCase();
+      const validacao = verificarDados(item);
 
-      if (estadoAtual === "pendente" || !item.estado) {
+      /*
+       * APENAS inscrições com estado exactamente "pendente"
+       * e todos os dados obrigatórios podem ser aprovadas.
+       */
+      if (estado === "pendente" && validacao.valido) {
+
         const seletor = document.createElement("select");
+
         ["A", "B", "C", "D"].forEach(letra => {
           const opcao = document.createElement("option");
           opcao.value = letra;
@@ -466,38 +536,67 @@ async function carregarInscricoes() {
         const aprovar = document.createElement("button");
         aprovar.className = "botao";
         aprovar.textContent = "Aprovar equipa";
-        aprovar.addEventListener("click", () => {
-          aprovarEquipa(item.id, seletor.value);
+
+        aprovar.addEventListener("click", async () => {
+          aprovar.disabled = true;
+          await aprovarEquipa(item.id, seletor.value);
+          aprovar.disabled = false;
         });
 
         const rejeitar = document.createElement("button");
         rejeitar.className = "botao botao-sec";
         rejeitar.textContent = "Rejeitar";
-        rejeitar.addEventListener("click", () => {
-          rejeitarEquipa(item.id);
+
+        rejeitar.addEventListener("click", async () => {
+          rejeitar.disabled = true;
+          await rejeitarEquipa(item.id);
+          rejeitar.disabled = false;
         });
 
         caixa.append(seletor, aprovar, rejeitar);
+
+      } else if (estado === "pendente" && !validacao.valido) {
+
+        const aviso = document.createElement("p");
+        aviso.className = "status";
+        aviso.textContent =
+          "Não pode ser aprovada. Dados em falta: " +
+          validacao.faltam.join(", ");
+
+        caixa.appendChild(aviso);
+
+      } else if (estado !== "aprovada" && estado !== "rejeitada") {
+
+        const aviso = document.createElement("p");
+        aviso.className = "status";
+        aviso.textContent =
+          "Esta inscrição precisa de revisão manual. " +
+          "Não está disponível para aprovação.";
+
+        caixa.appendChild(aviso);
       }
 
       listaInscricoes.appendChild(caixa);
     });
 
   } catch (error) {
-    console.error(error);
     mensagem.textContent = erroTexto(error);
   } finally {
     aCarregar = false;
   }
 }
 
+/* CONTAGEM DAS EQUIPAS APROVADAS */
 function atualizarGrupos(documentos) {
   const contagem = { A: 0, B: 0, C: 0, D: 0 };
 
   documentos.forEach(item => {
-    if (String(item.estado || "").toLowerCase() === "aprovada" &&
-        contagem[item.grupo] !== undefined) {
-      contagem[item.grupo]++;
+    if (normalizarEstado(item.estado) === "aprovada") {
+      const grupo = textoSeguro(item.grupo).toUpperCase();
+
+      if (contagem[grupo] !== undefined) {
+        contagem[grupo]++;
+      }
     }
   });
 
@@ -507,27 +606,70 @@ function atualizarGrupos(documentos) {
   });
 }
 
+/* APROVAR EQUIPA */
 async function aprovarEquipa(id, grupo) {
   if (!utilizadorAtual) return;
 
-  if (!confirm("Confirmas a aprovação desta equipa no Grupo " + grupo + "?")) {
+  grupo = textoSeguro(grupo).toUpperCase();
+
+  if (!["A", "B", "C", "D"].includes(grupo)) {
+    alert("Grupo inválido.");
+    return;
+  }
+
+  if (!confirm(
+    "Confirmas a aprovação desta equipa no Grupo " + grupo + "?"
+  )) {
     return;
   }
 
   try {
-    /* Verificação administrativa de apoio.
-       Não substitui uma validação transaccional no servidor. */
+    const referencia = db.collection("Inscricoes").doc(id);
+    const documento = await referencia.get();
+
+    if (!documento.exists) {
+      alert("Esta inscrição já não existe.");
+      await carregarInscricoes();
+      return;
+    }
+
+    const dados = documento.data();
+
+    if (normalizarEstado(dados.estado) !== "pendente") {
+      alert("Esta inscrição não está pendente. Não pode ser aprovada.");
+      await carregarInscricoes();
+      return;
+    }
+
+    const validacao = verificarDados(dados);
+
+    if (!validacao.valido) {
+      alert(
+        "Não é possível aprovar. Dados em falta: " +
+        validacao.faltam.join(", ")
+      );
+      return;
+    }
+
     const snapshot = await db.collection("Inscricoes").get();
+
     let totalAprovadas = 0;
     let totalGrupo = 0;
 
     snapshot.forEach(doc => {
-      if (doc.id === id) return;
-      const dados = doc.data();
+      const registo = doc.data();
 
-      if (String(dados.estado || "").toLowerCase() === "aprovada") {
+      if (
+        doc.id !== id &&
+        normalizarEstado(registo.estado) === "aprovada"
+      ) {
         totalAprovadas++;
-        if (dados.grupo === grupo) totalGrupo++;
+
+        if (
+          textoSeguro(registo.grupo).toUpperCase() === grupo
+        ) {
+          totalGrupo++;
+        }
       }
     });
 
@@ -541,26 +683,44 @@ async function aprovarEquipa(id, grupo) {
       return;
     }
 
-    await db.collection("Inscricoes").doc(id).update({
+    await referencia.update({
       estado: "aprovada",
       grupo: grupo
     });
 
-    alert("Equipa aprovada. Confirma os dados no painel.");
+    alert("Equipa aprovada com sucesso.");
     await carregarInscricoes();
 
   } catch (error) {
-    console.error(error);
     alert(erroTexto(error));
   }
 }
 
+/* REJEITAR INSCRIÇÃO */
 async function rejeitarEquipa(id) {
   if (!utilizadorAtual) return;
-  if (!confirm("Tens a certeza de que queres rejeitar esta inscrição?")) return;
+
+  if (!confirm("Tens a certeza de que queres rejeitar esta inscrição?")) {
+    return;
+  }
 
   try {
-    await db.collection("Inscricoes").doc(id).update({
+    const referencia = db.collection("Inscricoes").doc(id);
+    const documento = await referencia.get();
+
+    if (!documento.exists) {
+      alert("Inscrição não encontrada.");
+      await carregarInscricoes();
+      return;
+    }
+
+    if (normalizarEstado(documento.data().estado) !== "pendente") {
+      alert("A inscrição já não está pendente.");
+      await carregarInscricoes();
+      return;
+    }
+
+    await referencia.update({
       estado: "rejeitada"
     });
 
@@ -568,33 +728,56 @@ async function rejeitarEquipa(id) {
     await carregarInscricoes();
 
   } catch (error) {
-    console.error(error);
     alert(erroTexto(error));
   }
 }
 
-document.getElementById("formLogin").addEventListener("submit", async event => {
-  event.preventDefault();
+/* ENTRADA DO ADMINISTRADOR */
+document.getElementById("formLogin").addEventListener(
+  "submit",
+  async event => {
+    event.preventDefault();
 
-  const email = document.getElementById("email").value.trim();
-  const senha = document.getElementById("senha").value;
+    if (!auth) {
+      mensagemLogin.textContent = "Firebase ainda não está disponível.";
+      return;
+    }
 
-  mensagemLogin.textContent = "A verificar acesso...";
+    const email = document.getElementById("email").value.trim();
+    const senha = document.getElementById("senha").value;
+    const btn = document.getElementById("btnEntrar");
 
-  try {
-    await auth.signInWithEmailAndPassword(email, senha);
-  } catch (error) {
-    console.error(error);
-    mensagemLogin.textContent = erroTexto(error);
+    btn.disabled = true;
+    mensagemLogin.textContent = "A verificar acesso...";
+
+    try {
+      await auth.signInWithEmailAndPassword(email, senha);
+    } catch (error) {
+      mensagemLogin.textContent = erroTexto(error);
+    } finally {
+      btn.disabled = false;
+    }
   }
-});
+);
 
-document.getElementById("btnSair").addEventListener("click", async () => {
-  await auth.signOut();
-});
+/* TERMINAR SESSÃO */
+document.getElementById("btnSair").addEventListener(
+  "click",
+  async () => {
+    if (auth) await auth.signOut();
+  }
+);
 
+/* ACTUALIZAR LISTA */
+document.getElementById("btnAtualizar").addEventListener(
+  "click",
+  carregarInscricoes
+);
+
+/* INICIALIZAÇÃO FIREBASE */
 try {
   firebase.initializeApp(firebaseConfig);
+
   auth = firebase.auth();
   db = firebase.firestore();
 
@@ -604,6 +787,8 @@ try {
     utilizadorAtual = null;
 
     if (!user) {
+      listaInscricoes.textContent = "";
+      mensagem.textContent = "";
       mostrarLogin();
       return;
     }
@@ -613,7 +798,9 @@ try {
 
 } catch (error) {
   console.error(error);
-  mostrarLogin("Não foi possível iniciar o Firebase. Verifica a configuração.");
+  mostrarLogin(
+    "Não foi possível iniciar o Firebase. Verifica a configuração."
+  );
 }
 </script>
 
