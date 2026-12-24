@@ -2,329 +2,302 @@
 <!DOCTYPE html>
 <html lang="pt">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#071b35">
-  <meta name="description" content="Site oficial do campeonato REVELA KALOSSOMBECUA.">
-  <title>REVELA KALOSSOMBECUA | Campeonato</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      font-family: Arial, sans-serif;
-      background: #071b35;
-      color: white;
-      line-height: 1.6;
-    }
-    header {
-      background: #061326;
-      padding: 18px;
-      border-bottom: 2px solid #d9aa43;
-      text-align: center;
-    }
-    header h1 {
-      color: #f0c45b;
-      font-size: 24px;
-    }
-    header p {
-      color: #d5dce7;
-      font-size: 13px;
-    }
-    nav {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 14px;
-      background: #0c2545;
-    }
-    nav a {
-      color: white;
-      text-decoration: none;
-      font-size: 14px;
-      padding: 7px 10px;
-    }
-    .hero {
-      text-align: center;
-      padding: 65px 20px;
-      background: linear-gradient(135deg, #0c3150, #071b35);
-    }
-    .hero .tag {
-      color: #f0c45b;
-      font-weight: bold;
-      letter-spacing: 2px;
-    }
-    .hero h2 {
-      font-size: 34px;
-      margin: 15px 0;
-      line-height: 1.2;
-    }
-    .hero p {
-      max-width: 600px;
-      margin: 0 auto 22px;
-      color: #d5dce7;
-    }
-    .btn {
-      display: inline-block;
-      background: #e5b64e;
-      color: #071b35;
-      padding: 12px 22px;
-      border-radius: 7px;
-      text-decoration: none;
-      font-weight: bold;
-    }
-    section {
-      padding: 40px 18px;
-      max-width: 1000px;
-      margin: auto;
-    }
-    .section-title {
-      text-align: center;
-      color: #f0c45b;
-      font-size: 25px;
-      margin-bottom: 24px;
-    }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 14px;
-    }
-    .card {
-      background: #102b4b;
-      padding: 20px;
-      border: 1px solid #294767;
-      border-radius: 10px;
-      text-align: center;
-    }
-    .card strong {
-      display: block;
-      font-size: 27px;
-      color: #f0c45b;
-    }
-    .card p {
-      color: #d5dce7;
-      font-size: 14px;
-    }
-    .groups {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 14px;
-    }
-    .group {
-      background: #102b4b;
-      border-radius: 9px;
-      padding: 18px;
-      border-left: 4px solid #e5b64e;
-    }
-    .group h3 {
-      color: #f0c45b;
-      margin-bottom: 8px;
-    }
-    .group p {
-      color: #d5dce7;
-      font-size: 14px;
-    }
-    .notice {
-      background: #382d13;
-      border: 1px solid #a9822f;
-      padding: 18px;
-      border-radius: 9px;
-      color: #ffe5a0;
-      text-align: center;
-    }
-    .info {
-      background: #102b4b;
-      border-radius: 10px;
-      padding: 22px;
-      text-align: center;
-    }
-    footer {
-      background: #041020;
-      padding: 25px 15px;
-      text-align: center;
-      color: #b9c5d4;
-      font-size: 13px;
-      border-top: 2px solid #d9aa43;
-    }
-    footer strong {
-      color: #f0c45b;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071b35">
+<meta name="description" content="Campeonato REVELA KALOSSOMBECUA">
+<title>REVELA KALOSSOMBECUA</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#071b35;color:white;line-height:1.6}
+header{background:#061326;padding:20px;text-align:center;border-bottom:2px solid #d9aa43}
+header h1{color:#f0c45b;font-size:23px}
+nav{background:#0c2545;padding:13px;text-align:center}
+nav a{color:white;text-decoration:none;margin:7px;display:inline-block}
+.hero{text-align:center;padding:55px 18px;background:linear-gradient(135deg,#0c3150,#071b35)}
+.hero h2{font-size:34px;color:#f0c45b;line-height:1.2;margin:15px}
+.hero p{color:#d5dce7}
+section{max-width:950px;margin:auto;padding:35px 18px}
+h2.titulo{text-align:center;color:#f0c45b;margin-bottom:22px}
+.cards,.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:13px}
+.card,.group,.painel,.info{background:#102b4b;padding:20px;border:1px solid #294767;border-radius:10px}
+.card{text-align:center}
+.card strong{font-size:27px;color:#f0c45b;display:block}
+.group h3{color:#f0c45b}
+.group p{color:#d5dce7}
+.info{text-align:center}
+input,select{width:100%;padding:12px;margin:7px 0 14px;border-radius:6px;border:1px solid #45617e;background:#071b35;color:white;font-size:16px}
+label{color:#f0c45b;font-weight:bold}
+button{padding:12px 17px;border:0;border-radius:6px;background:#e5b64e;color:#071b35;font-weight:bold;cursor:pointer}
+button:disabled{background:#777;color:white}
+.btn-sec{background:#45617e;color:white}
+.item{background:#071b35;border:1px solid #45617e;border-radius:8px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
+.item button{margin:5px 4px 0 0}
+.status{color:#f0c45b;font-weight:bold}
+#painelAdmin,#loginBox{display:none}
+#mensagem,#mensagemLogin{margin:12px 0;color:#f0c45b}
+small{color:#cbd5e1}
+footer{background:#041020;text-align:center;padding:25px;color:#b9c5d4;border-top:2px solid #d9aa43}
+</style>
 </head>
 <body>
-  <header>
-    <h1>REVELA KALOSSOMBECUA</h1>
-    <p>O futebol une a nossa comunidade</p>
-  </header>
 
-  <nav>
-    <a href="#inicio">Início</a>
-    <a href="#torneio">O Torneio</a>
-    <a href="#grupos">Grupos</a>
-    <a href="#inscricao">Inscrições</a>
-    <a href="#contacto">Contacto</a>
-  </nav>
+<header>
+<h1>REVELA KALOSSOMBECUA</h1>
+<p>O futebol une a nossa comunidade</p>
+</header>
 
-  <main>
-    <div class="hero" id="inicio">
-      <p class="tag">CAMPEONATO DE FUTEBOL DE 7</p>
-      <h2>REVELA<br>KALOSSOMBECUA</h2>
-      <p>
-        Uma competição de união, talento, respeito e espírito desportivo
-        na comunidade da Kalossombecua, Benguela.
-      </p>
-      <a class="btn" href="#torneio">Conhecer o campeonato</a>
-    </div>
+<nav>
+<a href="#inicio">Início</a>
+<a href="#torneio">O Torneio</a>
+<a href="#grupos">Grupos</a>
+<a href="#inscricao">Inscrições</a>
+<a href="#administracao">Administração</a>
+</nav>
 
-    <section id="torneio">
-      <h2 class="section-title">Sobre o Campeonato</h2>
-      <div class="cards">
-        <div class="card">
-          <strong>16</strong>
-          <p>Equipas participantes</p>
-        </div>
-        <div class="card">
-          <strong>4</strong>
-          <p>Grupos de competição</p>
-        </div>
-        <div class="card">
-          <strong>7</strong>
-          <p>Jogadores por equipa em campo</p>
-        </div>
-        <div class="card">
-          <strong>60</strong>
-          <p>Minutos de jogo (2 partes de 30)</p>
-        </div>
-      </div>
-    </section>
+<main>
+<div class="hero" id="inicio">
+<p>CAMPEONATO DE FUTEBOL DE 7</p>
+<h2>REVELA<br>KALOSSOMBECUA</h2>
+<p>Uma competição de união, talento, respeito e espírito desportivo na comunidade da Kalossombecua, Benguela.</p>
+</div>
 
-    <section id="grupos">
-      <h2 class="section-title">Grupos da Competição</h2>
-      <div class="groups">
-        <div class="group">
-          <h3>GRUPO A</h3>
-          <p>4 vagas para equipas</p>
-        </div>
-        <div class="group">
-          <h3>GRUPO B</h3>
-          <p>4 vagas para equipas</p>
-        </div>
-        <div class="group">
-          <h3>GRUPO C</h3>
-          <p>4 vagas para equipas</p>
-        </div>
-        <div class="group">
-          <h3>GRUPO D</h3>
-          <p>4 vagas para equipas</p>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h2 class="section-title">Sistema de Competição</h2>
-      <div class="info">
-        <p><strong>1.ª Fase:</strong> Fase de grupos.</p>
-        <p><strong>2.ª Fase:</strong> Quartos de final.</p>
-        <p><strong>3.ª Fase:</strong> Meias-finais.</p>
-        <p><strong>Grande Final:</strong> Decisão do campeão.</p>
-        <br>
-        <p>Os dois primeiros classificados de cada grupo avançam para os quartos de final.</p>
-      </div>
-    </section>
-
-  
-<section id="inscricao">
-  <h2 class="section-title">Inscrição de Equipas</h2>
-
-  <div class="info">
-    <h3 style="color:#f0c45b;">Inscrições gratuitas</h3>
-    <p>O campeonato aceita até 16 equipas.</p>
-    <p>Preencha os dados do responsável pela equipa.</p>
-  </div>
-
-  <form id="formInscricao" style="
-    background:#102b4b;
-    padding:22px;
-    border-radius:12px;
-    margin-top:20px;
-    border:1px solid #294767;
-  ">
-
-    <label for="nomeEquipa">Nome da equipa</label>
-    <input id="nomeEquipa" type="text" required
-      placeholder="Nome da equipa">
-
-    <label for="responsavel">Nome do responsável adulto</label>
-    <input id="responsavel" type="text" required
-      placeholder="Nome completo">
-
-    <label for="telefone">Contacto do responsável</label>
-    <input id="telefone" type="tel" required
-      placeholder="Contacto telefónico">
-
-    <label for="zona">Bairro ou zona</label>
-    <input id="zona" type="text" required
-      placeholder="Zona da equipa">
-
-    <p id="mensagemInscricao"
-      style="margin:15px 0;color:#f0c45b;">
-      Formulário em preparação. As inscrições oficiais ainda não estão abertas.
-    </p>
-
-    <button type="button" disabled style="
-      width:100%;
-      padding:14px;
-      border:0;
-      border-radius:7px;
-      background:#777;
-      color:white;
-      font-weight:bold;
-    ">
-      Inscrições em breve
-    </button>
-
-  </form>
-
-  <style>
-    #formInscricao label {
-      display:block;
-      margin-top:16px;
-      margin-bottom:6px;
-      color:#f0c45b;
-      font-weight:bold;
-    }
-
-    #formInscricao input {
-      width:100%;
-      padding:13px;
-      border-radius:7px;
-      border:1px solid #45617e;
-      background:#071b35;
-      color:white;
-      font-size:16px;
-    }
-  </style>
+<section id="torneio">
+<h2 class="titulo">Sobre o Campeonato</h2>
+<div class="cards">
+<div class="card"><strong>16</strong>Equipas participantes</div>
+<div class="card"><strong>4</strong>Grupos</div>
+<div class="card"><strong>7</strong>Jogadores em campo</div>
+<div class="card"><strong>60</strong>Minutos por jogo</div>
+</div>
 </section>
 
+<section id="grupos">
+<h2 class="titulo">Grupos da Competição</h2>
+<div class="groups">
+<div class="group"><h3>GRUPO A</h3><p>4 vagas</p></div>
+<div class="group"><h3>GRUPO B</h3><p>4 vagas</p></div>
+<div class="group"><h3>GRUPO C</h3><p>4 vagas</p></div>
+<div class="group"><h3>GRUPO D</h3><p>4 vagas</p></div>
+</div>
+</section>
 
-    <section id="contacto">
-      <h2 class="section-title">Organização</h2>
-      <div class="info">
-        <p><strong>Organizadores</strong></p>
-        <p>Celestino Gomes e AC Melodia</p>
-        <br>
-        <p>Kalossombecua — Benguela, Angola</p>
-      </div>
-    </section>
-  </main>
+<section>
+<h2 class="titulo">Sistema de Competição</h2>
+<div class="info">
+<p>1.ª Fase: Fase de grupos.</p>
+<p>2.ª Fase: Quartos de final.</p>
+<p>3.ª Fase: Meias-finais.</p>
+<p>Grande Final: Decisão do campeão.</p>
+<br>
+<p>Os dois primeiros classificados de cada grupo avançam para os quartos de final.</p>
+</div>
+</section>
 
-  <footer>
-    <p><strong>REVELA KALOSSOMBECUA</strong></p>
-    <p>Unidos pelo futebol. Unidos pela comunidade.</p>
-    <p>© 2026 — Todos os direitos reservados.</p>
-  </footer>
+<section id="inscricao">
+<h2 class="titulo">Inscrição de Equipas</h2>
+<div class="info">
+<h3 style="color:#f0c45b">Inscrições gratuitas</h3>
+<p>O campeonato aceita até 16 equipas.</p>
+<p id="mensagem">As inscrições oficiais estão temporariamente em preparação.</p>
+<button disabled>Inscrições em breve</button>
+</div>
+</section>
+
+<section id="administracao">
+<h2 class="titulo">Área do Administrador</h2>
+
+<div class="painel" id="loginBox">
+<h3 style="color:#f0c45b">Entrar na administração</h3>
+<form id="loginForm">
+<label for="email">E-mail</label>
+<input id="email" type="email" required autocomplete="username">
+<label for="password">Palavra-passe</label>
+<input id="password" type="password" required autocomplete="current-password">
+<button type="submit" id="loginButton">Entrar</button>
+</form>
+<p id="mensagemLogin" aria-live="polite"></p>
+</div>
+
+<div class="painel" id="painelAdmin">
+<h3 style="color:#f0c45b">Painel de Administração</h3>
+<p id="adminEmail"></p>
+<button class="btn-sec" id="sair">Terminar sessão</button>
+<hr style="margin:18px 0;border-color:#45617e">
+<h3>Inscrições recebidas</h3>
+<p id="estadoLista">A carregar...</p>
+<div id="listaInscricoes"></div>
+</div>
+</section>
+</main>
+
+<footer>
+<p><strong style="color:#f0c45b">REVELA KALOSSOMBECUA</strong></p>
+<p>Unidos pelo futebol. Unidos pela comunidade.</p>
+<p>© 2026 — Todos os direitos reservados.</p>
+<p>Kalossombecua — Benguela, Angola</p>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyASDUJyPBXpOH7qg_--FNXFf4Rdtn-c1II",
+  authDomain: "revelacao-kalossombecua.firebaseapp.com",
+  projectId: "revelacao-kalossombecua",
+  storageBucket: "revelacao-kalossombecua.firebasestorage.app",
+  messagingSenderId: "857030873201",
+  appId: "1:857030873201:web:16ee2ca1dcfa502d488bd0",
+  measurementId: "G-4SNBCFYRZ5"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const loginBox = document.getElementById("loginBox");
+const painelAdmin = document.getElementById("painelAdmin");
+const mensagemLogin = document.getElementById("mensagemLogin");
+const estadoLista = document.getElementById("estadoLista");
+const lista = document.getElementById("listaInscricoes");
+
+let utilizadorAdmin = false;
+
+loginBox.style.display = "block";
+
+document.getElementById("loginForm").addEventListener("submit", async function(e){
+  e.preventDefault();
+  mensagemLogin.textContent = "A verificar acesso...";
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  try {
+    await auth.signInWithEmailAndPassword(email,password);
+  } catch(error) {
+    mensagemLogin.textContent = "Não foi possível entrar. Verifica os dados de acesso.";
+  }
+});
+
+auth.onAuthStateChanged(async user => {
+  utilizadorAdmin = false;
+  painelAdmin.style.display = "none";
+  loginBox.style.display = "block";
+
+  if (!user) {
+    mensagemLogin.textContent = "Entra com a conta autorizada.";
+    return;
+  }
+
+  try {
+    const adminDoc = await db.collection("Admins").doc(user.uid).get();
+
+    if (!adminDoc.exists ||
+        adminDoc.data().role !== "admin" ||
+        adminDoc.data().ativo !== true) {
+      await auth.signOut();
+      mensagemLogin.textContent = "Esta conta não tem autorização administrativa.";
+      return;
+    }
+
+    utilizadorAdmin = true;
+    loginBox.style.display = "none";
+    painelAdmin.style.display = "block";
+    document.getElementById("adminEmail").textContent = "Sessão: " + user.email;
+    carregarInscricoes();
+
+  } catch(error) {
+    mensagemLogin.textContent = "Não foi possível verificar as permissões. Confirma a ligação.";
+  }
+});
+
+async function carregarInscricoes() {
+  if (!utilizadorAdmin) return;
+
+  estadoLista.textContent = "A carregar inscrições...";
+  lista.replaceChildren();
+
+  try {
+    const resultado = await db.collection("Inscricoes").get();
+
+    if (resultado.empty) {
+      estadoLista.textContent = "Ainda não existem inscrições.";
+      return;
+    }
+
+    estadoLista.textContent = resultado.size + " documento(s) encontrado(s).";
+
+    resultado.forEach(doc => {
+      const dados = doc.data();
+      const item = document.createElement("div");
+      item.className = "item";
+
+      function linha(rotulo, valor) {
+        const p = document.createElement("p");
+        p.textContent = rotulo + ": " + (valor || "Não informado");
+        item.appendChild(p);
+      }
+
+      linha("Equipa", dados.nomeEquipa || dados.equipa);
+      linha("Responsável", dados.responsavel);
+      linha("Contacto", dados.telefone);
+      linha("Zona", dados.zona);
+      linha("Estado", dados.estado || dados.Estado || "Por verificar");
+      linha("Grupo", dados.grupo);
+
+      const selecao = document.createElement("select");
+      ["A","B","C","D"].forEach(grupo => {
+        const op = document.createElement("option");
+        op.value = grupo;
+        op.textContent = "Grupo " + grupo;
+        selecao.appendChild(op);
+      });
+      if (["A","B","C","D"].includes(dados.grupo)) selecao.value = dados.grupo;
+      item.appendChild(selecao);
+
+      const aprovar = document.createElement("button");
+      aprovar.textContent = "Aprovar equipa";
+      aprovar.addEventListener("click", async () => {
+        try {
+          await doc.ref.update({
+            estado: "aprovada",
+            grupo: selecao.value
+          });
+          alert("Equipa aprovada.");
+          carregarInscricoes();
+        } catch(error) {
+          alert("Não foi possível actualizar a equipa.");
+        }
+      });
+
+      const rejeitar = document.createElement("button");
+      rejeitar.textContent = "Rejeitar";
+      rejeitar.className = "btn-sec";
+      rejeitar.addEventListener("click", async () => {
+        try {
+          await doc.ref.update({estado:"rejeitada"});
+          alert("Inscrição rejeitada.");
+          carregarInscricoes();
+        } catch(error) {
+          alert("Não foi possível actualizar a inscrição.");
+        }
+      });
+
+      item.appendChild(aprovar);
+      item.appendChild(rejeitar);
+      lista.appendChild(item);
+    });
+
+  } catch(error) {
+    estadoLista.textContent = "Erro ao carregar. Verifica as regras e a ligação.";
+  }
+}
+
+document.getElementById("sair").addEventListener("click", async () => {
+  await auth.signOut();
+});
+</script>
 </body>
 </html>
