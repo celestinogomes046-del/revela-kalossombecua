@@ -5,137 +5,317 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071b35">
-<meta name="description" content="Campeonato REVELA KALOSSOMBECUA">
+<meta name="description" content="Site oficial do campeonato REVELA KALOSSOMBECUA.">
 <title>REVELA KALOSSOMBECUA</title>
+
 <style>
+:root {
+  --fundo:#071b35;
+  --painel:#102b4b;
+  --painel2:#0c2545;
+  --dourado:#f0c45b;
+  --texto:#ffffff;
+  --suave:#cbd5e1;
+  --borda:#294767;
+}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:#071b35;color:white;line-height:1.6}
-header{background:#061326;padding:20px;text-align:center;border-bottom:2px solid #d9aa43}
-header h1{color:#f0c45b;font-size:23px}
-nav{background:#0c2545;padding:13px;text-align:center}
-nav a{color:white;text-decoration:none;margin:7px;display:inline-block}
-.hero{text-align:center;padding:55px 18px;background:linear-gradient(135deg,#0c3150,#071b35)}
-.hero h2{font-size:34px;color:#f0c45b;line-height:1.2;margin:15px}
-.hero p{color:#d5dce7}
-section{max-width:950px;margin:auto;padding:35px 18px}
-h2.titulo{text-align:center;color:#f0c45b;margin-bottom:22px}
-.cards,.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:13px}
-.card,.group,.painel,.info{background:#102b4b;padding:20px;border:1px solid #294767;border-radius:10px}
+html{scroll-behavior:smooth}
+body{
+  font-family:Arial,sans-serif;
+  background:var(--fundo);
+  color:var(--texto);
+  line-height:1.6;
+}
+header{
+  background:#061326;
+  padding:22px 15px;
+  text-align:center;
+  border-bottom:2px solid var(--dourado);
+}
+header h1{color:var(--dourado);font-size:25px}
+header p{color:var(--suave)}
+nav{
+  background:var(--painel2);
+  padding:13px 8px;
+  text-align:center;
+  position:sticky;
+  top:0;
+  z-index:10;
+  border-bottom:1px solid var(--borda);
+}
+nav a{
+  color:white;
+  text-decoration:none;
+  display:inline-block;
+  margin:5px 9px;
+  font-size:14px;
+}
+nav a:hover{color:var(--dourado)}
+.hero{
+  text-align:center;
+  padding:75px 18px;
+  background:linear-gradient(135deg,#123b60,#071b35);
+}
+.hero .etiqueta{
+  color:var(--dourado);
+  letter-spacing:3px;
+  font-weight:bold;
+}
+.hero h2{
+  color:var(--dourado);
+  font-size:clamp(35px,8vw,58px);
+  line-height:1.1;
+  margin:18px 0;
+}
+.hero p{
+  max-width:650px;
+  margin:0 auto 24px;
+  color:#d5dce7;
+}
+.botao{
+  display:inline-block;
+  padding:12px 19px;
+  border:0;
+  border-radius:7px;
+  background:var(--dourado);
+  color:#071b35;
+  font-weight:bold;
+  text-decoration:none;
+  cursor:pointer;
+  margin:5px;
+}
+.botao-sec{
+  background:#45617e;
+  color:white;
+}
+button:disabled{opacity:.55;cursor:not-allowed}
+section{
+  max-width:1050px;
+  margin:auto;
+  padding:45px 17px;
+}
+.titulo{
+  text-align:center;
+  color:var(--dourado);
+  margin-bottom:25px;
+  font-size:25px;
+}
+.subtitulo{
+  color:var(--dourado);
+  margin-bottom:10px;
+}
+.cards,.grupos,.duas-colunas{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:15px;
+}
+.card,.grupo,.painel,.info{
+  background:var(--painel);
+  padding:20px;
+  border:1px solid var(--borda);
+  border-radius:12px;
+}
 .card{text-align:center}
-.card strong{font-size:27px;color:#f0c45b;display:block}
-.group h3{color:#f0c45b}
-.group p{color:#d5dce7}
+.card strong{
+  display:block;
+  color:var(--dourado);
+  font-size:32px;
+}
+.card span{color:var(--suave)}
+.grupo h3{color:var(--dourado);font-size:21px}
+.grupo p{color:var(--suave)}
 .info{text-align:center}
-input,select{width:100%;padding:12px;margin:7px 0 14px;border-radius:6px;border:1px solid #45617e;background:#071b35;color:white;font-size:16px}
-label{color:#f0c45b;font-weight:bold}
-button{padding:12px 17px;border:0;border-radius:6px;background:#e5b64e;color:#071b35;font-weight:bold;cursor:pointer}
-button:disabled{background:#777;color:white}
-.btn-sec{background:#45617e;color:white}
-.item{background:#071b35;border:1px solid #45617e;border-radius:8px;padding:14px;margin:12px 0;overflow-wrap:anywhere}
-.item button{margin:5px 4px 0 0}
-.status{color:#f0c45b;font-weight:bold}
+.info p{margin:8px 0;color:var(--suave)}
+.tabela{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:12px;
+  min-width:480px;
+}
+.tabela th,.tabela td{
+  border-bottom:1px solid var(--borda);
+  padding:11px 9px;
+  text-align:left;
+}
+.tabela th{color:var(--dourado)}
+.tabela-wrap{overflow-x:auto}
+input,select{
+  width:100%;
+  padding:12px;
+  margin:6px 0 14px;
+  border-radius:7px;
+  border:1px solid #45617e;
+  background:#071b35;
+  color:white;
+  font-size:16px;
+}
+label{color:var(--dourado);font-weight:bold}
+.item{
+  background:#071b35;
+  border:1px solid #45617e;
+  border-radius:9px;
+  padding:15px;
+  margin:12px 0;
+  overflow-wrap:anywhere;
+}
+.item p{margin:4px 0;color:var(--suave)}
+.item button{margin:7px 5px 0 0}
+.status{color:var(--dourado);font-weight:bold}
 #painelAdmin,#loginBox{display:none}
-#mensagem,#mensagemLogin{margin:12px 0;color:#f0c45b}
-small{color:#cbd5e1}
-footer{background:#041020;text-align:center;padding:25px;color:#b9c5d4;border-top:2px solid #d9aa43}
+#mensagem,#mensagemLogin{
+  margin:12px 0;
+  color:var(--dourado);
+}
+.aviso{
+  background:#332b16;
+  border:1px solid #a88735;
+  color:#ffe4a0;
+  border-radius:8px;
+  padding:14px;
+  margin:15px 0;
+}
+footer{
+  background:#041020;
+  text-align:center;
+  padding:28px 15px;
+  color:#b9c5d4;
+  border-top:2px solid var(--dourado);
+}
+@media(max-width:600px){
+  nav a{margin:5px;font-size:12px}
+  .hero{padding:55px 15px}
+  section{padding:35px 14px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
-<h1>REVELA KALOSSOMBECUA</h1>
-<p>O futebol une a nossa comunidade</p>
+  <h1>REVELA KALOSSOMBECUA</h1>
+  <p>O futebol une a nossa comunidade</p>
 </header>
 
 <nav>
-<a href="#inicio">Início</a>
-<a href="#torneio">O Torneio</a>
-<a href="#grupos">Grupos</a>
-<a href="#inscricao">Inscrições</a>
-<a href="#administracao">Administração</a>
+  <a href="#inicio">Início</a>
+  <a href="#torneio">O Torneio</a>
+  <a href="#grupos">Grupos</a>
+  <a href="#classificacao">Classificação</a>
+  <a href="#inscricao">Inscrições</a>
+  <a href="#administracao">Administração</a>
 </nav>
 
 <main>
-<div class="hero" id="inicio">
-<p>CAMPEONATO DE FUTEBOL DE 7</p>
-<h2>REVELA<br>KALOSSOMBECUA</h2>
-<p>Uma competição de união, talento, respeito e espírito desportivo na comunidade da Kalossombecua, Benguela.</p>
-</div>
+
+<section class="hero" id="inicio">
+  <div class="etiqueta">CAMPEONATO DE FUTEBOL DE 7</div>
+  <h2>REVELA<br>KALOSSOMBECUA</h2>
+  <p>
+    Uma competição de união, talento, respeito e espírito
+    desportivo na comunidade da Kalossombecua, Benguela.
+  </p>
+  <a class="botao" href="#torneio">Conhecer o campeonato</a>
+</section>
 
 <section id="torneio">
-<h2 class="titulo">Sobre o Campeonato</h2>
-<div class="cards">
-<div class="card"><strong>16</strong>Equipas participantes</div>
-<div class="card"><strong>4</strong>Grupos</div>
-<div class="card"><strong>7</strong>Jogadores em campo</div>
-<div class="card"><strong>60</strong>Minutos por jogo</div>
-</div>
+  <h2 class="titulo">Sobre o Campeonato</h2>
+  <div class="cards">
+    <div class="card"><strong>16</strong><span>Equipas participantes</span></div>
+    <div class="card"><strong>4</strong><span>Grupos</span></div>
+    <div class="card"><strong>7</strong><span>Jogadores em campo</span></div>
+    <div class="card"><strong>60</strong><span>Minutos por jogo</span></div>
+  </div>
+
+  <div class="info" style="margin-top:20px">
+    <h3 class="subtitulo">Sistema de Competição</h3>
+    <p>1.ª Fase: Fase de grupos.</p>
+    <p>2.ª Fase: Quartos de final.</p>
+    <p>3.ª Fase: Meias-finais.</p>
+    <p>Grande Final: Decisão do campeão.</p>
+    <p style="margin-top:12px">
+      Os dois primeiros classificados de cada grupo avançam
+      para os quartos de final.
+    </p>
+  </div>
 </section>
 
 <section id="grupos">
-<h2 class="titulo">Grupos da Competição</h2>
-<div class="groups">
-<div class="group"><h3>GRUPO A</h3><p>4 vagas</p></div>
-<div class="group"><h3>GRUPO B</h3><p>4 vagas</p></div>
-<div class="group"><h3>GRUPO C</h3><p>4 vagas</p></div>
-<div class="group"><h3>GRUPO D</h3><p>4 vagas</p></div>
-</div>
+  <h2 class="titulo">Grupos da Competição</h2>
+  <div class="grupos">
+    <div class="grupo"><h3>GRUPO A</h3><p id="grupoA">Equipas: 0/4</p></div>
+    <div class="grupo"><h3>GRUPO B</h3><p id="grupoB">Equipas: 0/4</p></div>
+    <div class="grupo"><h3>GRUPO C</h3><p id="grupoC">Equipas: 0/4</p></div>
+    <div class="grupo"><h3>GRUPO D</h3><p id="grupoD">Equipas: 0/4</p></div>
+  </div>
+  <p style="text-align:center;color:var(--suave);margin-top:15px">
+    A composição oficial dos grupos será apresentada após a aprovação das equipas.
+  </p>
 </section>
 
-<section>
-<h2 class="titulo">Sistema de Competição</h2>
-<div class="info">
-<p>1.ª Fase: Fase de grupos.</p>
-<p>2.ª Fase: Quartos de final.</p>
-<p>3.ª Fase: Meias-finais.</p>
-<p>Grande Final: Decisão do campeão.</p>
-<br>
-<p>Os dois primeiros classificados de cada grupo avançam para os quartos de final.</p>
-</div>
+<section id="classificacao">
+  <h2 class="titulo">Classificação</h2>
+  <div class="info">
+    <h3 class="subtitulo">Tabela de classificação</h3>
+    <p>A classificação oficial será publicada após o início dos jogos.</p>
+    <p>Os resultados ainda não foram registados.</p>
+  </div>
 </section>
 
 <section id="inscricao">
-<h2 class="titulo">Inscrição de Equipas</h2>
-<div class="info">
-<h3 style="color:#f0c45b">Inscrições gratuitas</h3>
-<p>O campeonato aceita até 16 equipas.</p>
-<p id="mensagem">As inscrições oficiais estão temporariamente em preparação.</p>
-<button disabled>Inscrições em breve</button>
-</div>
+  <h2 class="titulo">Inscrição de Equipas</h2>
+  <div class="info">
+    <h3 class="subtitulo">Inscrições gratuitas</h3>
+    <p>O campeonato aceita até 16 equipas.</p>
+    <div class="aviso">
+      As inscrições oficiais estão temporariamente em preparação.
+      Aguarde pela abertura oficial.
+    </div>
+    <button class="botao" disabled>Inscrições em breve</button>
+  </div>
 </section>
 
 <section id="administracao">
-<h2 class="titulo">Área do Administrador</h2>
+  <h2 class="titulo">Área do Administrador</h2>
 
-<div class="painel" id="loginBox">
-<h3 style="color:#f0c45b">Entrar na administração</h3>
-<form id="loginForm">
-<label for="email">E-mail</label>
-<input id="email" type="email" required autocomplete="username">
-<label for="password">Palavra-passe</label>
-<input id="password" type="password" required autocomplete="current-password">
-<button type="submit" id="loginButton">Entrar</button>
-</form>
-<p id="mensagemLogin" aria-live="polite"></p>
-</div>
+  <div class="painel" id="loginBox">
+    <h3 class="subtitulo">Entrar na administração</h3>
+    <form id="formLogin">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" required>
 
-<div class="painel" id="painelAdmin">
-<h3 style="color:#f0c45b">Painel de Administração</h3>
-<p id="adminEmail"></p>
-<button class="btn-sec" id="sair">Terminar sessão</button>
-<hr style="margin:18px 0;border-color:#45617e">
-<h3>Inscrições recebidas</h3>
-<p id="estadoLista">A carregar...</p>
-<div id="listaInscricoes"></div>
-</div>
+      <label for="senha">Palavra-passe</label>
+      <input id="senha" type="password" autocomplete="current-password" required>
+
+      <button class="botao" type="submit">Entrar</button>
+    </form>
+    <p id="mensagemLogin"></p>
+    <small>Entra com a conta autorizada.</small>
+  </div>
+
+  <div class="painel" id="painelAdmin">
+    <h3 class="subtitulo">Painel de Administração</h3>
+    <p>Sessão: <span id="emailAdmin"></span></p>
+    <button class="botao botao-sec" id="btnSair">Terminar sessão</button>
+
+    <div class="aviso">
+      A aprovação abaixo é uma verificação administrativa de apoio.
+      O limite de 16 equipas e de 4 por grupo ainda precisa de validação
+      segura no servidor antes da abertura pública.
+    </div>
+
+    <h3 class="subtitulo" style="margin-top:20px">Inscrições recebidas</h3>
+    <p id="mensagem"></p>
+    <div id="listaInscricoes"></div>
+  </div>
 </section>
+
 </main>
 
 <footer>
-<p><strong style="color:#f0c45b">REVELA KALOSSOMBECUA</strong></p>
-<p>Unidos pelo futebol. Unidos pela comunidade.</p>
-<p>© 2026 — Todos os direitos reservados.</p>
-<p>Kalossombecua — Benguela, Angola</p>
+  <h3 style="color:var(--dourado)">REVELA KALOSSOMBECUA</h3>
+  <p>Unidos pelo futebol. Unidos pela comunidade.</p>
+  <p>© 2026 — Todos os direitos reservados.</p>
+  <p>Kalossombecua — Benguela, Angola</p>
 </footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
@@ -143,6 +323,9 @@ footer{background:#041020;text-align:center;padding:25px;color:#b9c5d4;border-to
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 
 <script>
+"use strict";
+
+/* CONFIGURAÇÃO DO FIREBASE DO PROJECTO */
 const firebaseConfig = {
   apiKey: "AIzaSyASDUJyPBXpOH7qg_--FNXFf4Rdtn-c1II",
   authDomain: "revelacao-kalossombecua.firebaseapp.com",
@@ -153,151 +336,286 @@ const firebaseConfig = {
   measurementId: "G-4SNBCFYRZ5"
 };
 
-firebase.initializeApp(firebaseConfig);
-
-const auth = firebase.auth();
-const db = firebase.firestore();
-
 const loginBox = document.getElementById("loginBox");
 const painelAdmin = document.getElementById("painelAdmin");
 const mensagemLogin = document.getElementById("mensagemLogin");
-const estadoLista = document.getElementById("estadoLista");
-const lista = document.getElementById("listaInscricoes");
+const mensagem = document.getElementById("mensagem");
+const listaInscricoes = document.getElementById("listaInscricoes");
 
-let utilizadorAdmin = false;
+let auth = null;
+let db = null;
+let utilizadorAtual = null;
+let aCarregar = false;
 
-loginBox.style.display = "block";
+function mostrarLogin(texto = "") {
+  loginBox.style.display = "block";
+  painelAdmin.style.display = "none";
+  mensagemLogin.textContent = texto;
+}
 
-document.getElementById("loginForm").addEventListener("submit", async function(e){
-  e.preventDefault();
-  mensagemLogin.textContent = "A verificar acesso...";
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
+function mostrarPainel(user) {
+  loginBox.style.display = "none";
+  painelAdmin.style.display = "block";
+  document.getElementById("emailAdmin").textContent = user.email || "";
+}
+
+function erroTexto(error) {
+  if (error && error.code === "permission-denied") {
+    return "Acesso negado pelas regras do Firebase.";
+  }
+  if (error && error.code === "auth/invalid-credential") {
+    return "E-mail ou palavra-passe incorrectos.";
+  }
+  return "Ocorreu um erro. Verifica a ligação e tenta novamente.";
+}
+
+function textoSeguro(valor) {
+  return String(valor == null ? "" : valor);
+}
+
+async function verificarAdministrador(user) {
+  try {
+    const doc = await db.collection("Admins").doc(user.uid).get();
+
+    if (!doc.exists ||
+        doc.data().role !== "admin" ||
+        doc.data().ativo !== true) {
+      await auth.signOut();
+      mostrarLogin("Esta conta não está autorizada como administradora.");
+      return;
+    }
+
+    utilizadorAtual = user;
+    mostrarPainel(user);
+    await carregarInscricoes();
+
+  } catch (error) {
+    console.error(error);
+    mostrarLogin(erroTexto(error));
+  }
+}
+
+async function carregarInscricoes() {
+  if (!utilizadorAtual || aCarregar) return;
+  aCarregar = true;
+  listaInscricoes.textContent = "";
+  mensagem.textContent = "A carregar inscrições...";
 
   try {
-    await auth.signInWithEmailAndPassword(email,password);
-  } catch(error) {
-    mensagemLogin.textContent = "Não foi possível entrar. Verifica os dados de acesso.";
+    const snapshot = await db.collection("Inscricoes").get();
+
+    mensagem.textContent =
+      snapshot.size + " documento(s) encontrado(s).";
+
+    if (snapshot.empty) {
+      listaInscricoes.textContent = "Ainda não existem inscrições.";
+      atualizarGrupos([]);
+      return;
+    }
+
+    const documentos = [];
+    snapshot.forEach(doc => {
+      documentos.push({ id: doc.id, ...doc.data() });
+    });
+
+    atualizarGrupos(documentos);
+
+    documentos.forEach(item => {
+      const caixa = document.createElement("div");
+      caixa.className = "item";
+
+      const titulo = document.createElement("h3");
+      titulo.className = "subtitulo";
+      titulo.textContent = "Equipa: " +
+        textoSeguro(item.nomeEquipa || item.equipa || "Não informada");
+
+      const dados = document.createElement("p");
+      dados.textContent =
+        "Responsável: " + textoSeguro(item.responsavel || "Não informado");
+
+      const telefone = document.createElement("p");
+      telefone.textContent =
+        "Contacto: " + textoSeguro(item.telefone || item.contacto || "Não informado");
+
+      const zona = document.createElement("p");
+      zona.textContent =
+        "Zona: " + textoSeguro(item.zona || "Não informada");
+
+      const estado = document.createElement("p");
+      estado.innerHTML = "";
+      estado.textContent =
+        "Estado: " + textoSeguro(item.estado || item.Estado || "Pendente");
+
+      const grupo = document.createElement("p");
+      grupo.textContent =
+        "Grupo: " + textoSeguro(item.grupo || "Não informado");
+
+      caixa.append(titulo, dados, telefone, zona, estado, grupo);
+
+      const estadoAtual = String(item.estado || "").toLowerCase();
+
+      if (estadoAtual === "pendente" || !item.estado) {
+        const seletor = document.createElement("select");
+        ["A", "B", "C", "D"].forEach(letra => {
+          const opcao = document.createElement("option");
+          opcao.value = letra;
+          opcao.textContent = "Grupo " + letra;
+          seletor.appendChild(opcao);
+        });
+
+        const aprovar = document.createElement("button");
+        aprovar.className = "botao";
+        aprovar.textContent = "Aprovar equipa";
+        aprovar.addEventListener("click", () => {
+          aprovarEquipa(item.id, seletor.value);
+        });
+
+        const rejeitar = document.createElement("button");
+        rejeitar.className = "botao botao-sec";
+        rejeitar.textContent = "Rejeitar";
+        rejeitar.addEventListener("click", () => {
+          rejeitarEquipa(item.id);
+        });
+
+        caixa.append(seletor, aprovar, rejeitar);
+      }
+
+      listaInscricoes.appendChild(caixa);
+    });
+
+  } catch (error) {
+    console.error(error);
+    mensagem.textContent = erroTexto(error);
+  } finally {
+    aCarregar = false;
   }
-});
+}
 
-auth.onAuthStateChanged(async user => {
-  utilizadorAdmin = false;
-  painelAdmin.style.display = "none";
-  loginBox.style.display = "block";
+function atualizarGrupos(documentos) {
+  const contagem = { A: 0, B: 0, C: 0, D: 0 };
 
-  if (!user) {
-    mensagemLogin.textContent = "Entra com a conta autorizada.";
+  documentos.forEach(item => {
+    if (String(item.estado || "").toLowerCase() === "aprovada" &&
+        contagem[item.grupo] !== undefined) {
+      contagem[item.grupo]++;
+    }
+  });
+
+  Object.keys(contagem).forEach(letra => {
+    document.getElementById("grupo" + letra).textContent =
+      "Equipas aprovadas: " + contagem[letra] + "/4";
+  });
+}
+
+async function aprovarEquipa(id, grupo) {
+  if (!utilizadorAtual) return;
+
+  if (!confirm("Confirmas a aprovação desta equipa no Grupo " + grupo + "?")) {
     return;
   }
 
   try {
-    const adminDoc = await db.collection("Admins").doc(user.uid).get();
+    /* Verificação administrativa de apoio.
+       Não substitui uma validação transaccional no servidor. */
+    const snapshot = await db.collection("Inscricoes").get();
+    let totalAprovadas = 0;
+    let totalGrupo = 0;
 
-    if (!adminDoc.exists ||
-        adminDoc.data().role !== "admin" ||
-        adminDoc.data().ativo !== true) {
-      await auth.signOut();
-      mensagemLogin.textContent = "Esta conta não tem autorização administrativa.";
-      return;
-    }
-
-    utilizadorAdmin = true;
-    loginBox.style.display = "none";
-    painelAdmin.style.display = "block";
-    document.getElementById("adminEmail").textContent = "Sessão: " + user.email;
-    carregarInscricoes();
-
-  } catch(error) {
-    mensagemLogin.textContent = "Não foi possível verificar as permissões. Confirma a ligação.";
-  }
-});
-
-async function carregarInscricoes() {
-  if (!utilizadorAdmin) return;
-
-  estadoLista.textContent = "A carregar inscrições...";
-  lista.replaceChildren();
-
-  try {
-    const resultado = await db.collection("Inscricoes").get();
-
-    if (resultado.empty) {
-      estadoLista.textContent = "Ainda não existem inscrições.";
-      return;
-    }
-
-    estadoLista.textContent = resultado.size + " documento(s) encontrado(s).";
-
-    resultado.forEach(doc => {
+    snapshot.forEach(doc => {
+      if (doc.id === id) return;
       const dados = doc.data();
-      const item = document.createElement("div");
-      item.className = "item";
 
-      function linha(rotulo, valor) {
-        const p = document.createElement("p");
-        p.textContent = rotulo + ": " + (valor || "Não informado");
-        item.appendChild(p);
+      if (String(dados.estado || "").toLowerCase() === "aprovada") {
+        totalAprovadas++;
+        if (dados.grupo === grupo) totalGrupo++;
       }
-
-      linha("Equipa", dados.nomeEquipa || dados.equipa);
-      linha("Responsável", dados.responsavel);
-      linha("Contacto", dados.telefone);
-      linha("Zona", dados.zona);
-      linha("Estado", dados.estado || dados.Estado || "Por verificar");
-      linha("Grupo", dados.grupo);
-
-      const selecao = document.createElement("select");
-      ["A","B","C","D"].forEach(grupo => {
-        const op = document.createElement("option");
-        op.value = grupo;
-        op.textContent = "Grupo " + grupo;
-        selecao.appendChild(op);
-      });
-      if (["A","B","C","D"].includes(dados.grupo)) selecao.value = dados.grupo;
-      item.appendChild(selecao);
-
-      const aprovar = document.createElement("button");
-      aprovar.textContent = "Aprovar equipa";
-      aprovar.addEventListener("click", async () => {
-        try {
-          await doc.ref.update({
-            estado: "aprovada",
-            grupo: selecao.value
-          });
-          alert("Equipa aprovada.");
-          carregarInscricoes();
-        } catch(error) {
-          alert("Não foi possível actualizar a equipa.");
-        }
-      });
-
-      const rejeitar = document.createElement("button");
-      rejeitar.textContent = "Rejeitar";
-      rejeitar.className = "btn-sec";
-      rejeitar.addEventListener("click", async () => {
-        try {
-          await doc.ref.update({estado:"rejeitada"});
-          alert("Inscrição rejeitada.");
-          carregarInscricoes();
-        } catch(error) {
-          alert("Não foi possível actualizar a inscrição.");
-        }
-      });
-
-      item.appendChild(aprovar);
-      item.appendChild(rejeitar);
-      lista.appendChild(item);
     });
 
-  } catch(error) {
-    estadoLista.textContent = "Erro ao carregar. Verifica as regras e a ligação.";
+    if (totalAprovadas >= 16) {
+      alert("O limite de 16 equipas aprovadas foi atingido.");
+      return;
+    }
+
+    if (totalGrupo >= 4) {
+      alert("O Grupo " + grupo + " já tem 4 equipas.");
+      return;
+    }
+
+    await db.collection("Inscricoes").doc(id).update({
+      estado: "aprovada",
+      grupo: grupo
+    });
+
+    alert("Equipa aprovada. Confirma os dados no painel.");
+    await carregarInscricoes();
+
+  } catch (error) {
+    console.error(error);
+    alert(erroTexto(error));
   }
 }
 
-document.getElementById("sair").addEventListener("click", async () => {
+async function rejeitarEquipa(id) {
+  if (!utilizadorAtual) return;
+  if (!confirm("Tens a certeza de que queres rejeitar esta inscrição?")) return;
+
+  try {
+    await db.collection("Inscricoes").doc(id).update({
+      estado: "rejeitada"
+    });
+
+    alert("Inscrição rejeitada.");
+    await carregarInscricoes();
+
+  } catch (error) {
+    console.error(error);
+    alert(erroTexto(error));
+  }
+}
+
+document.getElementById("formLogin").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const email = document.getElementById("email").value.trim();
+  const senha = document.getElementById("senha").value;
+
+  mensagemLogin.textContent = "A verificar acesso...";
+
+  try {
+    await auth.signInWithEmailAndPassword(email, senha);
+  } catch (error) {
+    console.error(error);
+    mensagemLogin.textContent = erroTexto(error);
+  }
+});
+
+document.getElementById("btnSair").addEventListener("click", async () => {
   await auth.signOut();
 });
+
+try {
+  firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  db = firebase.firestore();
+
+  mostrarLogin();
+
+  auth.onAuthStateChanged(async user => {
+    utilizadorAtual = null;
+
+    if (!user) {
+      mostrarLogin();
+      return;
+    }
+
+    await verificarAdministrador(user);
+  });
+
+} catch (error) {
+  console.error(error);
+  mostrarLogin("Não foi possível iniciar o Firebase. Verifica a configuração.");
+}
 </script>
+
 </body>
 </html>
