@@ -235,17 +235,80 @@
       </div>
     </section>
 
-    <section id="inscricao">
-      <h2 class="section-title">Inscrição de Equipas</h2>
-      <div class="notice">
-        <h3>Inscrições gratuitas</h3>
-        <p>
-          A área de inscrição está em preparação.
-          Aguarde pela abertura oficial.
-        </p>
-        <p><strong>Não existem inscrições oficiais abertas nesta versão.</strong></p>
-      </div>
-    </section>
+  
+<section id="inscricao">
+  <h2 class="section-title">Inscrição de Equipas</h2>
+
+  <div class="info">
+    <h3 style="color:#f0c45b;">Inscrições gratuitas</h3>
+    <p>O campeonato aceita até 16 equipas.</p>
+    <p>Preencha os dados do responsável pela equipa.</p>
+  </div>
+
+  <form id="formInscricao" style="
+    background:#102b4b;
+    padding:22px;
+    border-radius:12px;
+    margin-top:20px;
+    border:1px solid #294767;
+  ">
+
+    <label for="nomeEquipa">Nome da equipa</label>
+    <input id="nomeEquipa" type="text" required
+      placeholder="Nome da equipa">
+
+    <label for="responsavel">Nome do responsável adulto</label>
+    <input id="responsavel" type="text" required
+      placeholder="Nome completo">
+
+    <label for="telefone">Contacto do responsável</label>
+    <input id="telefone" type="tel" required
+      placeholder="Contacto telefónico">
+
+    <label for="zona">Bairro ou zona</label>
+    <input id="zona" type="text" required
+      placeholder="Zona da equipa">
+
+    <p id="mensagemInscricao"
+      style="margin:15px 0;color:#f0c45b;">
+      Formulário em preparação. As inscrições oficiais ainda não estão abertas.
+    </p>
+
+    <button type="button" disabled style="
+      width:100%;
+      padding:14px;
+      border:0;
+      border-radius:7px;
+      background:#777;
+      color:white;
+      font-weight:bold;
+    ">
+      Inscrições em breve
+    </button>
+
+  </form>
+
+  <style>
+    #formInscricao label {
+      display:block;
+      margin-top:16px;
+      margin-bottom:6px;
+      color:#f0c45b;
+      font-weight:bold;
+    }
+
+    #formInscricao input {
+      width:100%;
+      padding:13px;
+      border-radius:7px;
+      border:1px solid #45617e;
+      background:#071b35;
+      color:white;
+      font-size:16px;
+    }
+  </style>
+</section>
+
 
     <section id="contacto">
       <h2 class="section-title">Organização</h2>
