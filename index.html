@@ -1474,5 +1474,236 @@ carregarDadosPublicos();
   });
 })();
 </script>
+  
+<script>
+/* ==========================================
+   PRÉ-VISUALIZAÇÃO DA PREPARAÇÃO OFICIAL
+   SOMENTE LEITURA — NÃO APAGA NEM ALTERA
+========================================== */
+(function () {
+  if (document.getElementById("preparacaoOficial")) return;
+
+  const adminArea = document.getElementById("adminArea");
+  const inscricoesArea = document.getElementById("adminRegistrations");
+
+  if (!adminArea || !inscricoesArea) return;
+
+  const painel = document.createElement("div");
+  painel.id = "preparacaoOficial";
+  painel.className = "card";
+  painel.style.marginTop = "22px";
+
+  painel.innerHTML = `
+    <h3>🏆 Preparar Campeonato Oficial</h3>
+
+    <p class="muted">
+      Analise os dados provisórios antes da chegada das equipas
+      verdadeiras. Esta ferramenta é exclusivamente de consulta.
+    </p>
+
+    <div class="notice">
+      <b>Protecção permanente:</b>
+      as contas de administrador, autenticação e configurações
+      de acesso não serão afectadas pelo plano de transição.
+    </div>
+
+    <div class="admin-actions">
+      <button class="btn" id="verPlanoOficial" type="button">
+        VER PRÉ-VISUALIZAÇÃO
+      </button>
+    </div>
+
+    <div id="resultadoPlanoOficial" class="notice">
+      Clique no botão para analisar os dados do campeonato.
+    </div>
+
+    <p class="muted" style="font-size:12px;margin-top:12px">
+      ATENÇÃO: esta etapa não executa qualquer limpeza.
+      Nenhum documento será alterado ou eliminado.
+    </p>
+  `;
+
+  inscricoesArea.parentNode.insertBefore(painel, inscricoesArea);
+
+  const botao = document.getElementById("verPlanoOficial");
+  const resultado = document.getElementById("resultadoPlanoOficial");
+
+  botao.addEventListener("click", async function () {
+    if (!adminActivo) return;
+
+    botao.disabled = true;
+    botao.textContent = "A analisar dados...";
+
+    try {
+      const [
+        inscricoesSnap,
+        gruposSnap,
+        jogosSnap,
+        sorteioSnap
+      ] = await Promise.all([
+        db.collection("Inscricoes").get(),
+        db.collection("GruposPublicos").get(),
+        db.collection("Jogos").get(),
+        db.collection("Configuracao")
+          .doc("sorteioOficial").get()
+      ]);
+
+      const inscricoes = inscricoesSnap.docs.map(d => ({
+        id: d.id,
+        ...d.data()
+      }));
+
+      const equipas = gruposSnap.docs.map(d => ({
+        id: d.id,
+        ...d.data()
+      }));
+
+      const jogos = jogosSnap.docs.map(d => ({
+        id: d.id,
+        ...d.data()
+      }));
+
+      const aprovadas = inscricoes.filter(
+        x => x.estado === "aprovada"
+      );
+
+      const pendentes = inscricoes.filter(
+        x => x.estado === "pendente"
+      );
+
+      const rejeitadas = inscricoes.filter(
+        x => x.estado === "rejeitada"
+      );
+
+      const realizados = jogos.filter(
+        j => j.estado === "realizado"
+      );
+
+      const sorteio = sorteioSnap.exists
+        ? sorteioSnap.data()
+        : null;
+
+      const sorteioRealizado =
+        sorteio && sorteio.realizado === true;
+
+      const totalGolos = realizados.reduce((total, j) => {
+        const casa = Number.isInteger(j.golosCasa)
+          ? j.golosCasa : 0;
+
+        const fora = Number.isInteger(j.golosFora)
+          ? j.golosFora : 0;
+
+        return total + casa + fora;
+      }, 0);
+
+      const problemas = [];
+
+      if (aprovadas.length !== equipas.length) {
+        problemas.push(
+          "O número de inscrições aprovadas não corresponde ao número de equipas públicas."
+        );
+      }
+
+      if (sorteioRealizado && equipas.length !== 16) {
+        problemas.push(
+          "O sorteio está marcado como realizado, mas não existem exactamente 16 equipas públicas."
+        );
+      }
+
+      if (sorteioRealizado && jogos.length !== 24) {
+        problemas.push(
+          "O sorteio existe, mas o calendário não contém exactamente 24 jogos."
+        );
+      }
+
+      const estadoVerificacao = problemas.length
+        ? `<div class="status show err">
+             Foram encontradas ${problemas.length} observação(ões).
+             <ul>${problemas.map(p =>
+               `<li>${escapar(p)}</li>`
+             ).join("")}</ul>
+           </div>`
+        : `<div class="status show ok">
+             Não foram detectadas divergências básicas
+             entre as quantidades consultadas.
+           </div>`;
+
+      resultado.innerHTML = `
+        <h4 style="color:var(--gold)">
+          Pré-visualização concluída
+        </h4>
+
+        <h4>1. Inscrições provisórias</h4>
+        <p>Total de inscrições: <b>${inscricoes.length}</b></p>
+        <p>Aprovadas: <b>${aprovadas.length}</b></p>
+        <p>Pendentes: <b>${pendentes.length}</b></p>
+        <p>Rejeitadas: <b>${rejeitadas.length}</b></p>
+
+        <hr style="border-color:var(--line)">
+
+        <h4>2. Dados públicos do torneio</h4>
+        <p>Equipas nos grupos: <b>${equipas.length}</b></p>
+        <p>Jogos registados: <b>${jogos.length}</b></p>
+        <p>Jogos realizados: <b>${realizados.length}</b></p>
+        <p>Jogos por realizar: <b>${jogos.length - realizados.length}</b></p>
+        <p>Golos registados: <b>${totalGolos}</b></p>
+
+        <hr style="border-color:var(--line)">
+
+        <h4>3. Sorteio</h4>
+        <p>
+          Estado:
+          <b>${sorteioRealizado
+            ? "Sorteio marcado como realizado"
+            : "Sorteio não realizado"}</b>
+        </p>
+
+        <hr style="border-color:var(--line)">
+
+        <h4>4. Plano de transição futuro</h4>
+
+        <p><b>Dados provisórios a rever:</b></p>
+        <ul>
+          <li>Documentos da coleção GruposPublicos: ${equipas.length}</li>
+          <li>Documentos da coleção Jogos: ${jogos.length}</li>
+          <li>Configuração do sorteio oficial: ${sorteioSnap.exists ? "Existe" : "Não existe"}</li>
+        </ul>
+
+        <p><b>Dados a preservar:</b></p>
+        <ul>
+          <li>Contas de autenticação Firebase.</li>
+          <li>Documentos da coleção Admins.</li>
+          <li>Configurações de acesso e segurança.</li>
+          <li>Inscrições da coleção Inscricoes.</li>
+        </ul>
+
+        ${estadoVerificacao}
+
+        <div class="notice" style="margin-top:12px">
+          <b>Resultado:</b> esta análise terminou em modo de leitura.
+          Nenhuma inscrição, equipa, jogo, resultado ou configuração
+          foi modificada ou eliminada.
+        </div>
+
+        <p class="muted" style="font-size:12px">
+          Esta pré-visualização apresenta quantidades.
+          Não confirma, por si só, que todos os registos são de teste.
+        </p>
+      `;
+
+    } catch (erro) {
+      console.error("Pré-visualização oficial:", erro);
+
+      resultado.textContent =
+        "Não foi possível concluir a análise. Verifique as permissões do Firestore.";
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "VER PRÉ-VISUALIZAÇÃO";
+    }
+  });
+
+})();
+</script>
 </body>
 </html>
+
