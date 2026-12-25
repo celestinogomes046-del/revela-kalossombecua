@@ -1704,6 +1704,467 @@ carregarDadosPublicos();
 
 })();
 </script>
+  
+<script>
+/* ==========================================
+   PREPARAÇÃO DO CAMPEONATO OFICIAL
+   BACKUP COMPLETO + LIMPEZA PROTEGIDA
+   Preserva Admins, autenticação e regras.
+========================================== */
+(function () {
+  if (document.getElementById("preparacaoCampeonatoOficial")) return;
+
+  const adminArea = document.getElementById("adminArea");
+  if (!adminArea) return;
+
+  const painel = document.createElement("div");
+  painel.id = "preparacaoCampeonatoOficial";
+  painel.className = "card";
+  painel.style.marginTop = "22px";
+
+  painel.innerHTML = `
+    <h3>🏆 Preparação das Equipas Oficiais</h3>
+
+    <p class="muted">
+      Esta área permite guardar todos os dados provisórios e,
+      posteriormente, preparar o campeonato para receber as
+      equipas verdadeiras.
+    </p>
+
+    <div class="notice">
+      <b>Serão incluídos na cópia de segurança:</b>
+      <ul>
+        <li>Inscricoes — inscrições e dados das equipas.</li>
+        <li>GruposPublicos — equipas e grupos.</li>
+        <li>Jogos — calendário, resultados e marcadores.</li>
+        <li>Configuracao/sorteioOficial — registo do sorteio.</li>
+      </ul>
+      <b>Serão preservados:</b>
+      <ul>
+        <li>Admins e contas de autenticação.</li>
+        <li>Regras e configurações de segurança do Firebase.</li>
+      </ul>
+    </div>
+
+    <div class="admin-actions">
+      <button class="btn secondary" id="analisarPreparacaoOficial" type="button">
+        1. ANALISAR DADOS
+      </button>
+
+      <button class="btn" id="baixarBackupCompleto" type="button" disabled>
+        2. CRIAR CÓPIA COMPLETA
+      </button>
+    </div>
+
+    <div id="resultadoPreparacaoOficial" class="notice">
+      Ainda não foi realizada nenhuma análise.
+    </div>
+
+    <div id="areaLimpezaOficial" class="hidden" style="margin-top:16px">
+      <div class="notice">
+        <b>Última etapa — limpeza dos dados de teste</b>
+        <p>
+          Só será permitida depois da cópia de segurança e se
+          os dados não tiverem mudado desde essa cópia.
+        </p>
+        <p>
+          Para confirmar, escreva exactamente:
+          <b>PREPARAR CAMPEONATO OFICIAL</b>
+        </p>
+      </div>
+
+      <label for="confirmacaoLimpezaOficial">
+        Confirmação escrita
+      </label>
+
+      <input
+        id="confirmacaoLimpezaOficial"
+        type="text"
+        autocomplete="off"
+        placeholder="Escreva a frase de confirmação"
+      >
+
+      <button
+        class="btn danger"
+        id="executarLimpezaOficial"
+        type="button"
+        disabled
+        style="margin-top:10px"
+      >
+        ELIMINAR DADOS DE TESTE
+      </button>
+
+      <p class="muted" style="font-size:12px">
+        Esta operação é permanente. Não elimina administradores,
+        contas de acesso ou regras de segurança.
+      </p>
+    </div>
+  `;
+
+  adminArea.appendChild(painel);
+
+  const analisarBtn = document.getElementById("analisarPreparacaoOficial");
+  const backupBtn = document.getElementById("baixarBackupCompleto");
+  const resultado = document.getElementById("resultadoPreparacaoOficial");
+  const areaLimpeza = document.getElementById("areaLimpezaOficial");
+  const confirmacao = document.getElementById("confirmacaoLimpezaOficial");
+  const limparBtn = document.getElementById("executarLimpezaOficial");
+
+  const FRASE_CONFIRMAR = "PREPARAR CAMPEONATO OFICIAL";
+
+  let dadosAnalisados = null;
+  let assinaturaBackup = null;
+  let backupCriado = false;
+
+  function converter(valor) {
+    if (valor && typeof valor.toDate === "function") {
+      return valor.toDate().toISOString();
+    }
+
+    if (Array.isArray(valor)) {
+      return valor.map(converter);
+    }
+
+    if (valor && typeof valor === "object") {
+      const novo = {};
+      Object.keys(valor).sort().forEach(chave => {
+        novo[chave] = converter(valor[chave]);
+      });
+      return novo;
+    }
+
+    return valor;
+  }
+
+  function normalizar(valor) {
+    if (Array.isArray(valor)) {
+      return valor.map(normalizar);
+    }
+
+    if (valor && typeof valor === "object") {
+      const novo = {};
+      Object.keys(valor).sort().forEach(chave => {
+        novo[chave] = normalizar(valor[chave]);
+      });
+      return novo;
+    }
+
+    return valor;
+  }
+
+  async function verificarAdministrador() {
+    const user = auth.currentUser;
+
+    if (!user || !adminActivo) {
+      throw new Error("A sessão de administrador não está activa.");
+    }
+
+    const doc = await db.collection("Admins").doc(user.uid).get();
+
+    if (
+      !doc.exists ||
+      doc.data().role !== "admin" ||
+      doc.data().ativo !== true
+    ) {
+      throw new Error("A autorização de administrador não foi confirmada.");
+    }
+
+    return user;
+  }
+
+  async function lerDadosCompletos() {
+    const [insSnap, gruposSnap, jogosSnap, sorteioSnap] =
+      await Promise.all([
+        db.collection("Inscricoes").get(),
+        db.collection("GruposPublicos").get(),
+        db.collection("Jogos").get(),
+        db.collection("Configuracao")
+          .doc("sorteioOficial")
+          .get()
+      ]);
+
+    const inscricoes = insSnap.docs.map(doc => ({
+      id: doc.id,
+      dados: converter(doc.data())
+    })).sort((a, b) => a.id.localeCompare(b.id));
+
+    const grupos = gruposSnap.docs.map(doc => ({
+      id: doc.id,
+      dados: converter(doc.data())
+    })).sort((a, b) => a.id.localeCompare(b.id));
+
+    const jogos = jogosSnap.docs.map(doc => ({
+      id: doc.id,
+      dados: converter(doc.data())
+    })).sort((a, b) => a.id.localeCompare(b.id));
+
+    const sorteio = sorteioSnap.exists
+      ? converter(sorteioSnap.data())
+      : null;
+
+    return {
+      tipo: "BACKUP_COMPLETO_REVELA_KALOSSOMBECUA",
+      versao: 2,
+      exportadoEm: new Date().toISOString(),
+
+      dados: {
+        Inscricoes: inscricoes,
+        GruposPublicos: grupos,
+        Jogos: jogos,
+        Configuracao: {
+          sorteioOficial: sorteio
+        }
+      },
+
+      preservados: [
+        "Admins",
+        "Contas de autenticação Firebase",
+        "Regras de segurança Firestore"
+      ],
+
+      observacao:
+        "Este ficheiro contém dados de inscrições e informações pessoais. Guarde-o num local privado e seguro."
+    };
+  }
+
+  function obterAssinatura(dados) {
+    return JSON.stringify(normalizar({
+      Inscricoes: dados.dados.Inscricoes,
+      GruposPublicos: dados.dados.GruposPublicos,
+      Jogos: dados.dados.Jogos,
+      sorteioOficial: dados.dados.Configuracao.sorteioOficial
+    }));
+  }
+
+  analisarBtn.addEventListener("click", async function () {
+    if (!adminActivo) return;
+
+    analisarBtn.disabled = true;
+    backupBtn.disabled = true;
+    limparBtn.disabled = true;
+    backupCriado = false;
+    assinaturaBackup = null;
+    areaLimpeza.classList.add("hidden");
+    confirmacao.value = "";
+
+    try {
+      await verificarAdministrador();
+      dadosAnalisados = await lerDadosCompletos();
+
+      const d = dadosAnalisados.dados;
+
+      resultado.innerHTML = `
+        <h4 style="color:var(--gold)">Análise concluída</h4>
+        <p>Inscrições: <b>${d.Inscricoes.length}</b></p>
+        <p>Equipas públicas: <b>${d.GruposPublicos.length}</b></p>
+        <p>Jogos e resultados: <b>${d.Jogos.length}</b></p>
+        <p>Registo do sorteio: <b>${d.Configuracao.sorteioOficial ? "Existe" : "Não existe"}</b></p>
+        <p>Administradores: <b>Preservados</b></p>
+        <p>Contas de autenticação: <b>Preservadas</b></p>
+        <p class="muted">
+          A análise não alterou nem eliminou qualquer documento.
+        </p>
+      `;
+
+      backupBtn.disabled = false;
+
+    } catch (erro) {
+      console.error("Análise oficial:", erro);
+      resultado.textContent =
+        erro.message || "Não foi possível analisar os dados.";
+    } finally {
+      analisarBtn.disabled = false;
+    }
+  });
+
+  backupBtn.addEventListener("click", async function () {
+    if (!adminActivo) return;
+
+    backupBtn.disabled = true;
+    backupBtn.textContent = "A criar cópia...";
+
+    try {
+      await verificarAdministrador();
+
+      const dados = await lerDadosCompletos();
+      const conteudo = JSON.stringify(dados, null, 2);
+      const blob = new Blob(
+        [conteudo],
+        { type: "application/json;charset=utf-8" }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download =
+        "backup-completo-revela-" +
+        new Date().toISOString().replace(/[:.]/g, "-") +
+        ".json";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+      assinaturaBackup = obterAssinatura(dados);
+      backupCriado = true;
+
+      resultado.insertAdjacentHTML(
+        "beforeend",
+        `
+          <p style="color:#bdf2d9;font-weight:bold">
+            Cópia completa preparada para transferência.
+          </p>
+          <p>
+            O ficheiro contém ${dados.dados.Inscricoes.length} inscrições,
+            ${dados.dados.GruposPublicos.length} equipas públicas e
+            ${dados.dados.Jogos.length} jogos.
+          </p>
+          <p class="muted">
+            Confirme que o ficheiro foi guardado no seu dispositivo
+            antes de avançar.
+          </p>
+        `
+      );
+
+      areaLimpeza.classList.remove("hidden");
+
+    } catch (erro) {
+      console.error("Backup completo:", erro);
+      backupCriado = false;
+      assinaturaBackup = null;
+      resultado.insertAdjacentHTML(
+        "beforeend",
+        '<p style="color:#ffd0d0">Não foi possível criar a cópia completa.</p>'
+      );
+    } finally {
+      backupBtn.disabled = false;
+      backupBtn.textContent = "2. CRIAR CÓPIA COMPLETA";
+    }
+  });
+
+  confirmacao.addEventListener("input", function () {
+    limparBtn.disabled =
+      !backupCriado ||
+      confirmacao.value.trim() !== FRASE_CONFIRMAR;
+  });
+
+  limparBtn.addEventListener("click", async function () {
+    if (!adminActivo || !backupCriado) return;
+
+    if (confirmacao.value.trim() !== FRASE_CONFIRMAR) {
+      alert("A frase de confirmação não está correcta.");
+      return;
+    }
+
+    const mensagem =
+      "ÚLTIMA CONFIRMAÇÃO\n\n" +
+      "Serão eliminados todos os documentos das colecções:\n\n" +
+      "• Inscricoes\n" +
+      "• GruposPublicos\n" +
+      "• Jogos\n" +
+      "• Configuracao/sorteioOficial\n\n" +
+      "Os administradores, as contas de acesso e as regras de segurança serão preservados.\n\n" +
+      "Esta operação não pode ser desfeita.\n\n" +
+      "Deseja realmente continuar?";
+
+    if (!confirm(mensagem)) return;
+
+    limparBtn.disabled = true;
+    limparBtn.textContent = "A verificar e preparar...";
+
+    try {
+      await verificarAdministrador();
+
+      // Voltar a ler tudo para impedir uma limpeza com
+      // dados diferentes daqueles que foram guardados.
+      const dadosActuais = await lerDadosCompletos();
+
+      if (obterAssinatura(dadosActuais) !== assinaturaBackup) {
+        throw new Error(
+          "Os dados mudaram depois da cópia de segurança. Faça uma nova análise e crie uma nova cópia antes de tentar novamente."
+        );
+      }
+
+      const coleccoes = [
+        "Inscricoes",
+        "GruposPublicos",
+        "Jogos"
+      ];
+
+      const referencias = [];
+
+      for (const nome of coleccoes) {
+        const snap = await db.collection(nome).get();
+        snap.docs.forEach(doc => referencias.push(doc.ref));
+      }
+
+      const sorteioRef = db.collection("Configuracao")
+        .doc("sorteioOficial");
+
+      const sorteioDoc = await sorteioRef.get();
+
+      if (sorteioDoc.exists) {
+        referencias.push(sorteioRef);
+      }
+
+      // Os lotes são divididos para respeitar o limite
+      // de operações de cada lote do Firestore.
+      for (let inicio = 0; inicio < referencias.length; inicio += 450) {
+        const lote = db.batch();
+        const parte = referencias.slice(inicio, inicio + 450);
+
+        parte.forEach(ref => lote.delete(ref));
+
+        await lote.commit();
+      }
+
+      backupCriado = false;
+      assinaturaBackup = null;
+      dadosAnalisados = null;
+      confirmacao.value = "";
+      areaLimpeza.classList.add("hidden");
+
+      resultado.innerHTML = `
+        <h4 style="color:var(--gold)">Preparação concluída</h4>
+        <p style="color:#bdf2d9;font-weight:bold">
+          Os dados de teste seleccionados foram eliminados.
+        </p>
+        <p>
+          As colecções Inscricoes, GruposPublicos e Jogos foram limpas,
+          assim como o documento Configuracao/sorteioOficial.
+        </p>
+        <p>
+          A coleção Admins, as contas de autenticação e as regras
+          de segurança não foram seleccionadas para eliminação.
+        </p>
+        <p class="muted">
+          O campeonato está preparado para receber novas inscrições.
+        </p>
+      `;
+
+      await carregarDadosPublicos();
+      await carregarPainelAdmin();
+
+    } catch (erro) {
+      console.error("Limpeza oficial:", erro);
+
+      resultado.insertAdjacentHTML(
+        "beforeend",
+        `<p style="color:#ffd0d0">${escapar(erro.message || "A operação não foi concluída.")}</p>`
+      );
+
+      limparBtn.disabled = false;
+
+    } finally {
+      limparBtn.textContent = "ELIMINAR DADOS DE TESTE";
+    }
+  });
+
+})();
+</script>
 </body>
 </html>
 
