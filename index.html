@@ -879,6 +879,246 @@ carregarDadosPublicos();
 
 })();
 </script>
+  
+<script>
+/* ==========================================
+   PRÉMIOS E DESTAQUES — REVELA KALOSSOMBECUA
+========================================== */
+(function () {
+  const menu = document.querySelector(".navlinks");
+
+  if (menu && !menu.querySelector('a[href="#premios"]')) {
+    const link = document.createElement("a");
+    link.href = "#premios";
+    link.textContent = "Prémios";
+    menu.insertBefore(link, menu.querySelector('a[href="#estatisticas"]'));
+  }
+
+  if (!$("premios")) {
+    const secao = document.createElement("section");
+    secao.id = "premios";
+    secao.innerHTML = `
+      <h2 class="section-title">🏆 Prémios e Destaques</h2>
+      <p class="muted">
+        Acompanhe os jogadores e as equipas em destaque no campeonato.
+        Os dados são actualizados a partir dos resultados oficiais.
+      </p>
+      <div id="painelPremios" class="grid">
+        <div class="card">A carregar os destaques...</div>
+      </div>
+      <p class="muted" style="font-size:12px;margin-top:12px">
+        Os prémios individuais dependentes de avaliação da organização
+        serão publicados depois da respectiva confirmação.
+      </p>
+    `;
+    $("estatisticas").parentNode.insertBefore(secao, $("inscricoes"));
+  }
+
+  function cardPremio(titulo, valor, descricao) {
+    return `
+      <div class="card">
+        <h3>${titulo}</h3>
+        <p style="font-size:19px;font-weight:bold;color:var(--white)">
+          ${valor}
+        </p>
+        <p class="muted">${descricao}</p>
+      </div>
+    `;
+  }
+
+  async function carregarPremios() {
+    const area = $("painelPremios");
+
+    try {
+      const [teamsSnap, gamesSnap] = await Promise.all([
+        db.collection("GruposPublicos").get(),
+        db.collection("Jogos").get()
+      ]);
+
+      const equipas = teamsSnap.docs.map(d => ({
+        id: d.id,
+        ...d.data()
+      }));
+
+      const jogos = gamesSnap.docs.map(d => ({
+        id: d.id,
+        ...d.data()
+      }));
+
+      const realizados = jogos.filter(j =>
+        j.estado === "realizado" &&
+        Number.isInteger(j.golosCasa) &&
+        Number.isInteger(j.golosFora)
+      );
+
+      if (!realizados.length) {
+        area.innerHTML = `
+          <div class="card">
+            <h3>Prémios ainda indisponíveis</h3>
+            <p class="muted">
+              Os destaques serão apresentados depois do registo
+              dos primeiros resultados oficiais.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      // Estatísticas das equipas
+      const tabela = equipas.map(e => ({
+        id: e.id,
+        nome: e.nomeEquipa,
+        jogos: 0,
+        golosMarcados: 0,
+        golosSofridos: 0
+      }));
+
+      const porId = {};
+      tabela.forEach(e => porId[e.id] = e);
+
+      realizados.forEach(j => {
+        const casa = porId[j.equipaCasaId];
+        const fora = porId[j.equipaForaId];
+
+        if (!casa || !fora) return;
+
+        casa.jogos++;
+        fora.jogos++;
+
+        casa.golosMarcados += j.golosCasa;
+        casa.golosSofridos += j.golosFora;
+
+        fora.golosMarcados += j.golosFora;
+        fora.golosSofridos += j.golosCasa;
+      });
+
+      // Melhor ataque
+      const maiorAtaque = Math.max(
+        ...tabela.map(e => e.golosMarcados)
+      );
+
+      const ataques = tabela.filter(e =>
+        e.golosMarcados === maiorAtaque
+      );
+
+      // Melhor defesa: apenas equipas que já jogaram
+      const equipasComJogos = tabela.filter(e => e.jogos > 0);
+
+      const menorDefesa = Math.min(
+        ...equipasComJogos.map(e => e.golosSofridos)
+      );
+
+      const defesas = equipasComJogos.filter(e =>
+        e.golosSofridos === menorDefesa
+      );
+
+      // Ranking de marcadores
+      const ranking = {};
+
+      realizados.forEach(j => {
+        const casa = Array.isArray(j.marcadoresCasa)
+          ? j.marcadoresCasa : [];
+
+        const fora = Array.isArray(j.marcadoresFora)
+          ? j.marcadoresFora : [];
+
+        casa.concat(fora).forEach(nome => {
+          const n = String(nome).trim();
+          if (n) ranking[n] = (ranking[n] || 0) + 1;
+        });
+      });
+
+      const marcadores = Object.entries(ranking)
+        .sort((a, b) =>
+          b[1] - a[1] || a[0].localeCompare(b[0])
+        );
+
+      const melhor = marcadores.length
+        ? marcadores[0][1] : 0;
+
+      const melhoresMarcadores = marcadores.filter(m =>
+        m[1] === melhor
+      );
+
+      const textoMarcador = melhoresMarcadores.length
+        ? melhoresMarcadores.map(m =>
+            escapar(m[0]) + " (" + m[1] + " golos)"
+          ).join(", ")
+        : "Aguardando registo dos marcadores";
+
+      const textoAtaque = ataques
+        .map(e => escapar(e.nome))
+        .join(", ");
+
+      const textoDefesa = defesas
+        .map(e => escapar(e.nome))
+        .join(", ");
+
+      area.innerHTML = `
+        ${cardPremio(
+          "🥇 Melhor marcador",
+          textoMarcador,
+          "Liderança na lista de golos marcados."
+        )}
+
+        ${cardPremio(
+          "⚽ Melhor ataque",
+          textoAtaque,
+          maiorAtaque + " golo(s) marcados no campeonato."
+        )}
+
+        ${cardPremio(
+          "🛡️ Melhor defesa",
+          textoDefesa,
+          menorDefesa + " golo(s) sofridos."
+        )}
+
+        ${cardPremio(
+          "🧤 Melhor guarda-redes",
+          "Aguardando confirmação",
+          "A organização deverá registar as defesas e as actuações dos guarda-redes."
+        )}
+
+        ${cardPremio(
+          "⭐ Jogador em destaque",
+          "Aguardando escolha",
+          "Será anunciado pela organização com base no desempenho dos jogadores."
+        )}
+      `;
+
+    } catch (err) {
+      console.error("Erro ao carregar prémios:", err);
+      area.innerHTML = `
+        <div class="notice">
+          Não foi possível carregar os prémios neste momento.
+          Tente actualizar a página.
+        </div>
+      `;
+    }
+  }
+
+  // Primeira actualização
+  carregarPremios();
+
+  // Actualizar depois de carregar os dados públicos
+  const carregarDadosOriginal = carregarDadosPublicos;
+
+  carregarDadosPublicos = async function () {
+    await carregarDadosOriginal();
+    await carregarPremios();
+  };
+
+  // Actualizar depois de guardar ou corrigir resultados
+  const guardarResultadoOriginal = guardarResultado;
+
+  guardarResultado = async function (id) {
+    await guardarResultadoOriginal(id);
+    await carregarPremios();
+  };
+
+})();
+</script>
+
 </body>
 </html>
 
