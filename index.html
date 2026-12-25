@@ -1119,8 +1119,208 @@ carregarDadosPublicos();
 })();
 </script>
 
-</body>
-</html>
+<script>
+/* ==========================================
+   SEGURANÇA DO CAMPEONATO — REVELA
+   Apenas análise e cópia de segurança.
+   NÃO APAGA NENHUM DOCUMENTO.
+========================================== */
+(function () {
+  if (document.getElementById("segurancaCampeonato")) return;
 
+  const adminArea = document.getElementById("adminArea");
+  if (!adminArea) return;
+
+  const painel = document.createElement("div");
+  painel.id = "segurancaCampeonato";
+  painel.className = "card";
+  painel.style.marginTop = "22px";
+
+  painel.innerHTML = `
+    <h3>🔐 Segurança e preparação do campeonato oficial</h3>
+
+    <p class="muted">
+      Esta ferramenta permite analisar e guardar os dados
+      provisórios antes da chegada das equipas verdadeiras.
+      Nenhum dado será apagado nesta etapa.
+    </p>
+
+    <div class="notice">
+      <b>Dados protegidos:</b> inscrições, administradores,
+      contas de acesso e restantes configurações.
+    </div>
+
+    <div class="admin-actions">
+      <button class="btn secondary" id="analisarDadosTeste" type="button">
+        ANALISAR DADOS PROVISÓRIOS
+      </button>
+
+      <button class="btn" id="baixarBackupTeste" type="button" disabled>
+        BAIXAR CÓPIA DE SEGURANÇA
+      </button>
+    </div>
+
+    <div id="resultadoAnaliseTeste" class="notice">
+      Ainda não foi realizada nenhuma análise.
+    </div>
+
+    <p class="muted" style="font-size:12px;margin-top:12px">
+      A futura limpeza só será preparada depois de existir
+      uma cópia de segurança e uma confirmação explícita.
+    </p>
+  `;
+
+  const inscricoes = document.getElementById("adminRegistrations");
+  inscricoes.parentNode.insertBefore(painel, inscricoes);
+
+  const analisarBtn = document.getElementById("analisarDadosTeste");
+  const backupBtn = document.getElementById("baixarBackupTeste");
+  const resultado = document.getElementById("resultadoAnaliseTeste");
+
+  let ultimaAnalise = null;
+
+  function serializar(valor) {
+    if (valor && typeof valor.toDate === "function") {
+      return valor.toDate().toISOString();
+    }
+
+    if (Array.isArray(valor)) {
+      return valor.map(serializar);
+    }
+
+    if (valor && typeof valor === "object") {
+      const convertido = {};
+      Object.keys(valor).forEach(chave => {
+        convertido[chave] = serializar(valor[chave]);
+      });
+      return convertido;
+    }
+
+    return valor;
+  }
+
+  async function obterDadosProvisorios() {
+    const [gruposSnap, jogosSnap, sorteioSnap] = await Promise.all([
+      db.collection("GruposPublicos").get(),
+      db.collection("Jogos").get(),
+      db.collection("Configuracao").doc("sorteioOficial").get()
+    ]);
+
+    return {
+      tipo: "BACKUP_REVELA_KALOSSOMBECUA",
+      versao: 1,
+      exportadoEm: new Date().toISOString(),
+
+      dadosProvisorios: {
+        GruposPublicos: gruposSnap.docs.map(doc => ({
+          id: doc.id,
+          dados: serializar(doc.data())
+        })),
+
+        Jogos: jogosSnap.docs.map(doc => ({
+          id: doc.id,
+          dados: serializar(doc.data())
+        })),
+
+        Configuracao: {
+          sorteioOficial: sorteioSnap.exists
+            ? serializar(sorteioSnap.data())
+            : null
+        }
+      },
+
+      observacao:
+        "Cópia dos dados públicos provisórios. Não contém inscrições nem dados de administradores."
+    };
+  }
+
+  analisarBtn.addEventListener("click", async () => {
+    if (!adminActivo) return;
+
+    analisarBtn.disabled = true;
+    backupBtn.disabled = true;
+    analisarBtn.textContent = "A analisar...";
+
+    try {
+      const dados = await obterDadosProvisorios();
+      ultimaAnalise = dados;
+
+      const totalGrupos = dados.dadosProvisorios.GruposPublicos.length;
+      const totalJogos = dados.dadosProvisorios.Jogos.length;
+      const sorteio = dados.dadosProvisorios.Configuracao.sorteioOficial;
+
+      resultado.innerHTML = `
+        <h4 style="color:var(--gold)">Análise concluída</h4>
+        <p>Equipas/grupos públicos: <b>${totalGrupos}</b></p>
+        <p>Jogos e resultados: <b>${totalJogos}</b></p>
+        <p>Registo de sorteio: <b>${sorteio ? "Encontrado" : "Não encontrado"}</b></p>
+        <p>Inscrições: <b>Não serão incluídas nem apagadas.</b></p>
+        <p>Administradores: <b>Protegidos.</b></p>
+        <p class="muted">Agora pode criar uma cópia de segurança em JSON.</p>
+      `;
+
+      backupBtn.disabled = false;
+
+    } catch (erro) {
+      console.error("Erro na análise:", erro);
+      ultimaAnalise = null;
+      resultado.textContent =
+        "Não foi possível analisar os dados. Verifique a ligação e as permissões do Firestore.";
+    } finally {
+      analisarBtn.disabled = false;
+      analisarBtn.textContent = "ANALISAR DADOS PROVISÓRIOS";
+    }
+  });
+
+  backupBtn.addEventListener("click", async () => {
+    if (!adminActivo) return;
+
+    backupBtn.disabled = true;
+    backupBtn.textContent = "A preparar cópia...";
+
+    try {
+      // Fazer uma nova leitura para guardar os dados mais recentes.
+      const dados = await obterDadosProvisorios();
+
+      const conteudo = JSON.stringify(dados, null, 2);
+      const ficheiro = new Blob(
+        [conteudo],
+        { type: "application/json;charset=utf-8" }
+      );
+
+      const url = URL.createObjectURL(ficheiro);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download =
+        "backup-revela-kalossombecua-" +
+        new Date().toISOString().replace(/[:.]/g, "-") +
+        ".json";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      resultado.insertAdjacentHTML(
+        "beforeend",
+        '<p style="color:#bdf2d9;font-weight:bold">Cópia de segurança preparada para transferência.</p>'
+      );
+
+    } catch (erro) {
+      console.error("Erro no backup:", erro);
+      resultado.insertAdjacentHTML(
+        "beforeend",
+        '<p style="color:#ffd0d0">Não foi possível criar a cópia de segurança.</p>'
+      );
+    } finally {
+      backupBtn.disabled = false;
+      backupBtn.textContent = "BAIXAR CÓPIA DE SEGURANÇA";
+    }
+  });
+
+})();
+</script>
 </body>
 </html>
