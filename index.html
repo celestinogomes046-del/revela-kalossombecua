@@ -1322,5 +1322,157 @@ carregarDadosPublicos();
 
 })();
 </script>
+  
+<script>
+/* ==========================================
+   DIAGNÓSTICO DE TRANSIÇÃO — REVELA
+   APENAS LEITURA. NÃO ALTERA NEM APAGA.
+========================================== */
+(function () {
+  if (document.getElementById("diagnosticoTransicao")) return;
+
+  const adminArea = document.getElementById("adminArea");
+  const inscricoesArea = document.getElementById("adminRegistrations");
+  if (!adminArea || !inscricoesArea) return;
+
+  const painel = document.createElement("div");
+  painel.id = "diagnosticoTransicao";
+  painel.className = "card";
+  painel.style.marginTop = "22px";
+
+  painel.innerHTML = `
+    <h3>🔎 Diagnóstico para as equipas verdadeiras</h3>
+    <p class="muted">
+      Esta ferramenta compara as inscrições, os grupos públicos,
+      os jogos e o sorteio actual. Não altera nem elimina dados.
+    </p>
+    <button class="btn secondary" id="executarDiagnostico" type="button">
+      ANALISAR TRANSIÇÃO
+    </button>
+    <div id="resultadoTransicao" class="notice" style="margin-top:12px">
+      Aguardando análise.
+    </div>
+  `;
+
+  inscricoesArea.parentNode.insertBefore(painel, inscricoesArea);
+
+  const botao = document.getElementById("executarDiagnostico");
+  const resultado = document.getElementById("resultadoTransicao");
+
+  botao.addEventListener("click", async () => {
+    if (!adminActivo) return;
+
+    botao.disabled = true;
+    botao.textContent = "A analisar...";
+
+    try {
+      const [insSnap, gruposSnap, jogosSnap, sorteioSnap] =
+        await Promise.all([
+          db.collection("Inscricoes").get(),
+          db.collection("GruposPublicos").get(),
+          db.collection("Jogos").get(),
+          db.collection("Configuracao").doc("sorteioOficial").get()
+        ]);
+
+      const inscricoes = insSnap.docs.map(d => ({
+        id: d.id, ...d.data()
+      }));
+
+      const publicas = gruposSnap.docs.map(d => ({
+        id: d.id, ...d.data()
+      }));
+
+      const jogos = jogosSnap.docs.map(d => ({
+        id: d.id, ...d.data()
+      }));
+
+      const aprovadas = inscricoes.filter(x => x.estado === "aprovada");
+      const pendentes = inscricoes.filter(x => x.estado === "pendente");
+      const rejeitadas = inscricoes.filter(x => x.estado === "rejeitada");
+
+      const sorteio = sorteioSnap.exists
+        ? sorteioSnap.data()
+        : null;
+
+      const idsSorteados = new Set(
+        sorteio && Array.isArray(sorteio.equipas)
+          ? sorteio.equipas
+          : []
+      );
+
+      const idsInscricoes = new Set(inscricoes.map(x => x.id));
+      const idsAprovadas = new Set(aprovadas.map(x => x.id));
+      const idsPublicas = new Set(publicas.map(x => x.id));
+
+      const aprovadasNoSorteio =
+        aprovadas.filter(x => idsSorteados.has(x.id));
+
+      const aprovadasForaSorteio =
+        aprovadas.filter(x => !idsSorteados.has(x.id));
+
+      const publicasSemInscricao =
+        publicas.filter(x => !idsInscricoes.has(x.id));
+
+      const sorteadasSemAprovacao =
+        [...idsSorteados].filter(id => !idsAprovadas.has(id));
+
+      const publicasForaSorteio =
+        publicas.filter(x => !idsSorteados.has(x.id));
+
+      const listaAprovadas = aprovadas.map(x =>
+        `<li>${escapar(x.nomeEquipa || "Sem nome")} — ${
+          idsSorteados.has(x.id)
+            ? "Incluída no sorteio actual"
+            : "Não incluída no sorteio actual"
+        }</li>`
+      ).join("");
+
+      const estadoSorteio =
+        sorteio && sorteio.realizado === true
+          ? "Sorteio marcado como realizado"
+          : "Sorteio não marcado como realizado";
+
+      resultado.innerHTML = `
+        <h4 style="color:var(--gold)">Diagnóstico concluído</h4>
+
+        <p><b>Total de inscrições:</b> ${inscricoes.length}</p>
+        <p><b>Equipas aprovadas:</b> ${aprovadas.length}</p>
+        <p><b>Inscrições pendentes:</b> ${pendentes.length}</p>
+        <p><b>Inscrições rejeitadas:</b> ${rejeitadas.length}</p>
+
+        <hr style="border-color:var(--line)">
+
+        <p><b>Equipas públicas:</b> ${publicas.length}</p>
+        <p><b>Jogos registados:</b> ${jogos.length}</p>
+        <p><b>Estado do sorteio:</b> ${escapar(estadoSorteio)}</p>
+        <p><b>IDs aprovados presentes no sorteio:</b> ${aprovadasNoSorteio.length}</p>
+        <p><b>IDs aprovados fora do sorteio:</b> ${aprovadasForaSorteio.length}</p>
+        <p><b>Equipas públicas sem inscrição:</b> ${publicasSemInscricao.length}</p>
+        <p><b>Equipas sorteadas sem aprovação actual:</b> ${sorteadasSemAprovacao.length}</p>
+        <p><b>Equipas públicas fora do sorteio:</b> ${publicasForaSorteio.length}</p>
+
+        <hr style="border-color:var(--line)">
+
+        <h4 style="color:var(--gold)">Lista de inscrições aprovadas</h4>
+        <ul>${listaAprovadas || "<li>Nenhuma inscrição aprovada.</li>"}</ul>
+
+        <div class="notice">
+          <b>Importante:</b> esta análise é apenas informativa.
+          Nenhuma inscrição, equipa, jogo, resultado ou configuração
+          foi alterada ou apagada.
+        </div>
+      `;
+
+    } catch (erro) {
+      console.error("Diagnóstico de transição:", erro);
+      resultado.textContent =
+        "Não foi possível concluir a análise. Verifique as permissões do Firestore.";
+    } finally {
+      botao.disabled = false;
+      botao.textContent = "ANALISAR TRANSIÇÃO";
+    }
+  });
+})();
+</script>
 </body>
 </html>
