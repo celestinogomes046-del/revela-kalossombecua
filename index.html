@@ -589,5 +589,298 @@ async function carregarDadosPublicos(){
 /* ARRANQUE */
 carregarDadosPublicos();
 </script>
+  
+<script>
+/* ==========================================
+   PERFIS PÚBLICOS DAS EQUIPAS
+   Extensão independente do site REVELA
+========================================== */
+
+(function () {
+  const gruposPerfis = ["A", "B", "C", "D"];
+  let equipasPerfis = [];
+  let jogosPerfis = [];
+
+  // Criar a opção Equipas no menu
+  const menu = document.querySelector(".navlinks");
+
+  if (menu && !menu.querySelector('a[href="#equipas"]')) {
+    const link = document.createElement("a");
+    link.href = "#equipas";
+    link.textContent = "Equipas";
+    menu.insertBefore(link, menu.querySelector('a[href="#estatisticas"]'));
+  }
+
+  // Criar a secção de perfis
+  if (!$("equipas")) {
+    const secao = document.createElement("section");
+    secao.id = "equipas";
+    secao.innerHTML = `
+      <h2 class="section-title">Equipas do Campeonato</h2>
+      <p class="muted">
+        Consulte o percurso, os resultados e as estatísticas
+        individuais de cada equipa.
+      </p>
+      <div id="listaPerfisEquipas"></div>
+      <div id="detalhePerfilEquipa" style="margin-top:18px">
+        <div class="notice">
+          Seleccione uma equipa para consultar o seu perfil.
+        </div>
+      </div>
+    `;
+
+    const estatisticas = $("estatisticas");
+    estatisticas.parentNode.insertBefore(secao, $("inscricoes"));
+  }
+
+  function criarEstatisticasEquipa(equipa) {
+    const dados = {
+      J: 0, V: 0, E: 0, D: 0,
+      GM: 0, GS: 0, P: 0
+    };
+
+    const realizados = jogosPerfis.filter(j =>
+      j.estado === "realizado" &&
+      Number.isInteger(j.golosCasa) &&
+      Number.isInteger(j.golosFora) &&
+      (j.equipaCasaId === equipa.id || j.equipaForaId === equipa.id)
+    );
+
+    realizados.forEach(j => {
+      const emCasa = j.equipaCasaId === equipa.id;
+      const golosMarcados = emCasa ? j.golosCasa : j.golosFora;
+      const golosSofridos = emCasa ? j.golosFora : j.golosCasa;
+
+      dados.J++;
+      dados.GM += golosMarcados;
+      dados.GS += golosSofridos;
+
+      if (golosMarcados > golosSofridos) {
+        dados.V++;
+        dados.P += 3;
+      } else if (golosMarcados < golosSofridos) {
+        dados.D++;
+      } else {
+        dados.E++;
+        dados.P++;
+      }
+    });
+
+    dados.SG = dados.GM - dados.GS;
+    return dados;
+  }
+
+  function obterMarcadoresEquipa(equipa) {
+    const ranking = {};
+
+    jogosPerfis.forEach(j => {
+      if (j.estado !== "realizado") return;
+
+      let lista = [];
+
+      if (j.equipaCasaId === equipa.id) {
+        lista = Array.isArray(j.marcadoresCasa)
+          ? j.marcadoresCasa : [];
+      } else if (j.equipaForaId === equipa.id) {
+        lista = Array.isArray(j.marcadoresFora)
+          ? j.marcadoresFora : [];
+      }
+
+      lista.forEach(nome => {
+        const n = String(nome).trim();
+        if (n) ranking[n] = (ranking[n] || 0) + 1;
+      });
+    });
+
+    return Object.entries(ranking)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+
+  function mostrarPerfilEquipa(id) {
+    const equipa = equipasPerfis.find(e => e.id === id);
+    if (!equipa) return;
+
+    const area = $("detalhePerfilEquipa");
+    const dados = criarEstatisticasEquipa(equipa);
+    const marcadores = obterMarcadoresEquipa(equipa);
+
+    const jogosDaEquipa = jogosPerfis
+      .filter(j =>
+        j.equipaCasaId === id || j.equipaForaId === id
+      )
+      .sort((a, b) =>
+        (a.jornada || 0) - (b.jornada || 0)
+      );
+
+    const anteriores = jogosDaEquipa.filter(j =>
+      j.estado === "realizado"
+    );
+
+    const proximos = jogosDaEquipa.filter(j =>
+      j.estado !== "realizado"
+    );
+
+    function criarListaJogos(lista) {
+      if (!lista.length) {
+        return '<p class="muted">Ainda não existem jogos nesta categoria.</p>';
+      }
+
+      return lista.map(j => {
+        const resultado = j.estado === "realizado"
+          ? `${j.golosCasa} - ${j.golosFora}`
+          : "Por realizar";
+
+        return `
+          <div class="game">
+            <h4>Jornada ${escapar(j.jornada)} · Grupo ${escapar(j.grupo)}</h4>
+            <div class="game-line">
+              <span>${escapar(j.equipaCasa)}</span>
+              <b class="game-score">${escapar(resultado)}</b>
+              <span>${escapar(j.equipaFora)}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const listaMarcadores = marcadores.length
+      ? marcadores.map((m, i) => `
+          <div class="team">
+            <b>${i + 1}. ${escapar(m[0])}</b>
+            <span class="badge">${m[1]} golo(s)</span>
+          </div>
+        `).join("")
+      : '<p class="muted">Sem marcadores registados para esta equipa.</p>';
+
+    area.innerHTML = `
+      <div class="card">
+        <h2 class="section-title">${escapar(equipa.nomeEquipa)}</h2>
+        <p class="muted">Grupo ${escapar(equipa.grupo)}</p>
+
+        <div class="grid">
+          <div class="card stats"><strong>${dados.J}</strong>Jogos realizados</div>
+          <div class="card stats"><strong>${dados.V}</strong>Vitórias</div>
+          <div class="card stats"><strong>${dados.E}</strong>Empates</div>
+          <div class="card stats"><strong>${dados.D}</strong>Derrotas</div>
+          <div class="card stats"><strong>${dados.P}</strong>Pontos</div>
+          <div class="card stats"><strong>${dados.GM}</strong>Golos marcados</div>
+          <div class="card stats"><strong>${dados.GS}</strong>Golos sofridos</div>
+          <div class="card stats"><strong>${dados.SG}</strong>Saldo de golos</div>
+        </div>
+
+        <h3 style="color:var(--gold);margin-top:22px">Resultados anteriores</h3>
+        ${criarListaJogos(anteriores)}
+
+        <h3 style="color:var(--gold);margin-top:22px">Próximos jogos</h3>
+        ${criarListaJogos(proximos)}
+
+        <h3 style="color:var(--gold);margin-top:22px">Marcadores da equipa</h3>
+        ${listaMarcadores}
+      </div>
+    `;
+
+    area.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderizarListaPerfis() {
+    const area = $("listaPerfisEquipas");
+    area.innerHTML = "";
+
+    gruposPerfis.forEach(grupo => {
+      const equipasDoGrupo = equipasPerfis
+        .filter(e => e.grupo === grupo)
+        .sort((a, b) =>
+          (a.nomeEquipa || "").localeCompare(b.nomeEquipa || "")
+        );
+
+      if (!equipasDoGrupo.length) return;
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.marginBottom = "14px";
+
+      const titulo = document.createElement("h3");
+      titulo.textContent = "Grupo " + grupo;
+      card.append(titulo);
+
+      const grelha = document.createElement("div");
+      grelha.className = "grid";
+
+      equipasDoGrupo.forEach(e => {
+        const botao = document.createElement("button");
+        botao.type = "button";
+        botao.className = "btn secondary";
+        botao.style.width = "100%";
+        botao.style.textAlign = "left";
+        botao.textContent = e.nomeEquipa;
+        botao.addEventListener("click", () =>
+          mostrarPerfilEquipa(e.id)
+        );
+        grelha.append(botao);
+      });
+
+      card.append(grelha);
+      area.append(card);
+    });
+
+    if (!equipasPerfis.length) {
+      area.innerHTML = `
+        <div class="notice">
+          As equipas serão apresentadas depois da publicação do sorteio oficial.
+        </div>
+      `;
+    }
+  }
+
+  async function carregarPerfisEquipas() {
+    try {
+      const [teamsSnap, gamesSnap] = await Promise.all([
+        db.collection("GruposPublicos").get(),
+        db.collection("Jogos").get()
+      ]);
+
+      equipasPerfis = teamsSnap.docs.map(d => ({
+        id: d.id,
+        ...d.data()
+      }));
+
+      jogosPerfis = gamesSnap.docs.map(d => ({
+        id: d.id,
+        ...d.data()
+      }));
+
+      jogosPerfis.sort((a, b) =>
+        (a.grupo || "").localeCompare(b.grupo || "") ||
+        (a.jornada || 0) - (b.jornada || 0)
+      );
+
+      renderizarListaPerfis();
+
+    } catch (err) {
+      console.error("Erro ao carregar perfis:", err);
+      $("listaPerfisEquipas").innerHTML = `
+        <div class="notice">
+          Não foi possível carregar os perfis das equipas neste momento.
+        </div>
+      `;
+    }
+  }
+
+  // Carregar os perfis ao abrir a página
+  carregarPerfisEquipas();
+
+  // Actualizar os perfis quando os resultados forem alterados
+  const guardarResultadoOriginal = guardarResultado;
+
+  guardarResultado = async function (id) {
+    await guardarResultadoOriginal(id);
+    await carregarPerfisEquipas();
+  };
+
+})();
+</script>
+</body>
+</html>
+
 </body>
 </html>
