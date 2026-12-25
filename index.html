@@ -1706,142 +1706,154 @@ carregarDadosPublicos();
 </script>
   
 <script>
-/* ==========================================
-   PREPARAÇÃO DO CAMPEONATO OFICIAL
-   BACKUP COMPLETO + LIMPEZA PROTEGIDA
-   Preserva Admins, autenticação e regras.
-========================================== */
+/* PREPARAÇÃO DO CAMPEONATO OFICIAL
+   LIMPEZA PROTEGIDA COM BACKUP E VERIFICAÇÃO DE DADOS
+*/
+
 (function () {
-  if (document.getElementById("preparacaoCampeonatoOficial")) return;
+  "use strict";
 
-  const adminArea = document.getElementById("adminArea");
-  if (!adminArea) return;
+  const EXPECTED = {
+    Inscricoes: 16,
+    GruposPublicos: 16,
+    Jogos: 24
+  };
 
-  const painel = document.createElement("div");
-  painel.id = "preparacaoCampeonatoOficial";
-  painel.className = "card";
-  painel.style.marginTop = "22px";
+  const PHRASE = "PREPARAR CAMPEONATO OFICIAL";
 
-  painel.innerHTML = `
-    <h3>🏆 Preparação das Equipas Oficiais</h3>
+  const database = window.db || firebase.firestore();
+  const authentication = window.auth || firebase.auth();
 
-    <p class="muted">
-      Esta área permite guardar todos os dados provisórios e,
-      posteriormente, preparar o campeonato para receber as
-      equipas verdadeiras.
+  let snapshotBackup = null;
+  let assinaturaBackup = null;
+  let backupTransferido = false;
+
+  const panel = document.createElement("section");
+  panel.id = "preparacaoCampeonatoOficial";
+
+  panel.style.cssText = `
+    margin:20px 0;
+    padding:18px;
+    background:#102b4c;
+    color:white;
+    border:1px solid #d4af37;
+    border-radius:12px;
+    font-family:Arial,sans-serif;
+  `;
+
+  panel.innerHTML = `
+    <h2>Preparação do Campeonato Oficial</h2>
+    <p>
+      Esta área permite preparar a entrada das equipas verdadeiras.
+      Nenhum dado será apagado automaticamente.
     </p>
 
-    <div class="notice">
-      <b>Serão incluídos na cópia de segurança:</b>
-      <ul>
-        <li>Inscricoes — inscrições e dados das equipas.</li>
-        <li>GruposPublicos — equipas e grupos.</li>
-        <li>Jogos — calendário, resultados e marcadores.</li>
-        <li>Configuracao/sorteioOficial — registo do sorteio.</li>
-      </ul>
-      <b>Serão preservados:</b>
-      <ul>
-        <li>Admins e contas de autenticação.</li>
-        <li>Regras e configurações de segurança do Firebase.</li>
-      </ul>
-    </div>
+    <button id="analisarPreparacaoOficial"
+      style="padding:12px;background:#d4af37;color:#071b35;
+      border:0;border-radius:7px;font-weight:bold;">
+      1. Analisar dados de teste
+    </button>
 
-    <div class="admin-actions">
-      <button class="btn secondary" id="analisarPreparacaoOficial" type="button">
-        1. ANALISAR DADOS
+    <div id="resultadoPreparacaoOficial"
+      style="margin-top:15px;overflow-wrap:anywhere;"></div>
+
+    <div id="areaLimpezaOficial" hidden
+      style="margin-top:18px;border-top:1px solid #d4af37;padding-top:15px;">
+
+      <button id="baixarBackupCompleto"
+        style="padding:12px;background:#168a54;color:white;
+        border:0;border-radius:7px;font-weight:bold;">
+        2. Criar cópia de segurança completa
       </button>
 
-      <button class="btn" id="baixarBackupCompleto" type="button" disabled>
-        2. CRIAR CÓPIA COMPLETA
-      </button>
-    </div>
+      <div id="confirmacaoBackupOficial" hidden
+        style="margin-top:15px;">
 
-    <div id="resultadoPreparacaoOficial" class="notice">
-      Ainda não foi realizada nenhuma análise.
-    </div>
+        <label style="display:block;margin:12px 0;">
+          <input type="checkbox" id="backupGuardadoOficial">
+          Confirmo que descarreguei e guardei o ficheiro de segurança
+          num local seguro.
+        </label>
 
-    <div id="areaLimpezaOficial" class="hidden" style="margin-top:16px">
-      <div class="notice">
-        <b>Última etapa — limpeza dos dados de teste</b>
-        <p>
-          Só será permitida depois da cópia de segurança e se
-          os dados não tiverem mudado desde essa cópia.
-        </p>
-        <p>
-          Para confirmar, escreva exactamente:
-          <b>PREPARAR CAMPEONATO OFICIAL</b>
-        </p>
+        <label style="display:block;margin:12px 0;">
+          Escreve a frase de autorização:
+          <input id="confirmacaoLimpezaOficial"
+            type="text"
+            autocomplete="off"
+            placeholder="PREPARAR CAMPEONATO OFICIAL"
+            style="display:block;width:100%;padding:10px;
+            margin-top:7px;box-sizing:border-box;">
+        </label>
+
+        <button id="executarLimpezaOficial"
+          disabled
+          style="padding:12px;background:#b52b2b;color:white;
+          border:0;border-radius:7px;font-weight:bold;opacity:.6;">
+          3. Apagar dados de teste
+        </button>
       </div>
-
-      <label for="confirmacaoLimpezaOficial">
-        Confirmação escrita
-      </label>
-
-      <input
-        id="confirmacaoLimpezaOficial"
-        type="text"
-        autocomplete="off"
-        placeholder="Escreva a frase de confirmação"
-      >
-
-      <button
-        class="btn danger"
-        id="executarLimpezaOficial"
-        type="button"
-        disabled
-        style="margin-top:10px"
-      >
-        ELIMINAR DADOS DE TESTE
-      </button>
-
-      <p class="muted" style="font-size:12px">
-        Esta operação é permanente. Não elimina administradores,
-        contas de acesso ou regras de segurança.
-      </p>
     </div>
   `;
 
-  adminArea.appendChild(painel);
+  document.body.appendChild(panel);
 
-  const analisarBtn = document.getElementById("analisarPreparacaoOficial");
-  const backupBtn = document.getElementById("baixarBackupCompleto");
-  const resultado = document.getElementById("resultadoPreparacaoOficial");
-  const areaLimpeza = document.getElementById("areaLimpezaOficial");
-  const confirmacao = document.getElementById("confirmacaoLimpezaOficial");
-  const limparBtn = document.getElementById("executarLimpezaOficial");
+  const resultado = document.getElementById(
+    "resultadoPreparacaoOficial"
+  );
 
-  const FRASE_CONFIRMAR = "PREPARAR CAMPEONATO OFICIAL";
+  const areaLimpeza = document.getElementById(
+    "areaLimpezaOficial"
+  );
 
-  let dadosAnalisados = null;
-  let assinaturaBackup = null;
-  let backupCriado = false;
+  const botaoAnalisar = document.getElementById(
+    "analisarPreparacaoOficial"
+  );
 
-  function converter(valor) {
-    if (valor && typeof valor.toDate === "function") {
-      return valor.toDate().toISOString();
-    }
+  const botaoBackup = document.getElementById(
+    "baixarBackupCompleto"
+  );
 
-    if (Array.isArray(valor)) {
-      return valor.map(converter);
-    }
+  const confirmacaoBackup = document.getElementById(
+    "confirmacaoBackupOficial"
+  );
 
-    if (valor && typeof valor === "object") {
-      const novo = {};
-      Object.keys(valor).sort().forEach(chave => {
-        novo[chave] = converter(valor[chave]);
-      });
-      return novo;
-    }
+  const checkboxBackup = document.getElementById(
+    "backupGuardadoOficial"
+  );
 
-    return valor;
+  const campoFrase = document.getElementById(
+    "confirmacaoLimpezaOficial"
+  );
+
+  const botaoApagar = document.getElementById(
+    "executarLimpezaOficial"
+  );
+
+  function mostrar(mensagem) {
+    resultado.textContent = mensagem;
   }
 
   function normalizar(valor) {
+    if (valor === null || valor === undefined) {
+      return valor === undefined ? null : null;
+    }
+
+    if (valor instanceof Date) {
+      return { tipo: "Date", valor: valor.toISOString() };
+    }
+
+    if (valor && typeof valor.toDate === "function") {
+      return {
+        tipo: "Timestamp",
+        valor: valor.toDate().toISOString()
+      };
+    }
+
     if (Array.isArray(valor)) {
       return valor.map(normalizar);
     }
 
-    if (valor && typeof valor === "object") {
+    if (typeof valor === "object") {
       const novo = {};
       Object.keys(valor).sort().forEach(chave => {
         novo[chave] = normalizar(valor[chave]);
@@ -1852,153 +1864,232 @@ carregarDadosPublicos();
     return valor;
   }
 
-  async function verificarAdministrador() {
-    const user = auth.currentUser;
+  function assinatura(dados) {
+    return JSON.stringify(normalizar(dados));
+  }
 
-    if (!user || !adminActivo) {
-      throw new Error("A sessão de administrador não está activa.");
+  async function verificarAdministrador() {
+    const utilizador = authentication.currentUser;
+
+    if (!utilizador) {
+      throw new Error("É necessário iniciar sessão como administrador.");
     }
 
-    const doc = await db.collection("Admins").doc(user.uid).get();
+    const docAdmin = await database
+      .collection("Admins")
+      .doc(utilizador.uid)
+      .get();
+
+    if (!docAdmin.exists) {
+      throw new Error("Conta sem autorização administrativa.");
+    }
+
+    const dadosAdmin = docAdmin.data();
 
     if (
-      !doc.exists ||
-      doc.data().role !== "admin" ||
-      doc.data().ativo !== true
+      dadosAdmin.role !== "admin" ||
+      dadosAdmin.ativo !== true
     ) {
-      throw new Error("A autorização de administrador não foi confirmada.");
+      throw new Error("A conta não tem permissões de administrador activas.");
     }
 
-    return user;
+    return utilizador;
   }
 
   async function lerDadosCompletos() {
-    const [insSnap, gruposSnap, jogosSnap, sorteioSnap] =
+    const [inscricoes, grupos, jogos, sorteio] =
       await Promise.all([
-        db.collection("Inscricoes").get(),
-        db.collection("GruposPublicos").get(),
-        db.collection("Jogos").get(),
-        db.collection("Configuracao")
-          .doc("sorteioOficial")
-          .get()
+        database.collection("Inscricoes").get(),
+        database.collection("GruposPublicos").get(),
+        database.collection("Jogos").get(),
+        database.collection("Configuracao")
+          .doc("sorteioOficial").get()
       ]);
 
-    const inscricoes = insSnap.docs.map(doc => ({
-      id: doc.id,
-      dados: converter(doc.data())
-    })).sort((a, b) => a.id.localeCompare(b.id));
-
-    const grupos = gruposSnap.docs.map(doc => ({
-      id: doc.id,
-      dados: converter(doc.data())
-    })).sort((a, b) => a.id.localeCompare(b.id));
-
-    const jogos = jogosSnap.docs.map(doc => ({
-      id: doc.id,
-      dados: converter(doc.data())
-    })).sort((a, b) => a.id.localeCompare(b.id));
-
-    const sorteio = sorteioSnap.exists
-      ? converter(sorteioSnap.data())
-      : null;
+    function converter(snapshot) {
+      return snapshot.docs
+        .map(doc => ({
+          id: doc.id,
+          dados: normalizar(doc.data())
+        }))
+        .sort((a, b) => a.id.localeCompare(b.id));
+    }
 
     return {
-      tipo: "BACKUP_COMPLETO_REVELA_KALOSSOMBECUA",
-      versao: 2,
-      exportadoEm: new Date().toISOString(),
+      inscricoes: converter(inscricoes),
+      grupos: converter(grupos),
+      jogos: converter(jogos),
 
-      dados: {
-        Inscricoes: inscricoes,
-        GruposPublicos: grupos,
-        Jogos: jogos,
-        Configuracao: {
-          sorteioOficial: sorteio
-        }
-      },
+      sorteio: sorteio.exists
+        ? {
+            id: sorteio.id,
+            dados: normalizar(sorteio.data())
+          }
+        : null,
 
-      preservados: [
-        "Admins",
-        "Contas de autenticação Firebase",
-        "Regras de segurança Firestore"
-      ],
-
-      observacao:
-        "Este ficheiro contém dados de inscrições e informações pessoais. Guarde-o num local privado e seguro."
+      referencias: {
+        inscricoes: inscricoes.docs.map(doc => doc.ref),
+        grupos: grupos.docs.map(doc => doc.ref),
+        jogos: jogos.docs.map(doc => doc.ref),
+        sorteio: sorteio.exists ? sorteio.ref : null
+      }
     };
   }
 
-  function obterAssinatura(dados) {
-    return JSON.stringify(normalizar({
-      Inscricoes: dados.dados.Inscricoes,
-      GruposPublicos: dados.dados.GruposPublicos,
-      Jogos: dados.dados.Jogos,
-      sorteioOficial: dados.dados.Configuracao.sorteioOficial
-    }));
+  function validarDados(dados) {
+    const problemas = [];
+
+    if (dados.inscricoes.length !== EXPECTED.Inscricoes) {
+      problemas.push(
+        "Inscrições: esperadas 16, encontradas " +
+        dados.inscricoes.length
+      );
+    }
+
+    if (dados.grupos.length !== EXPECTED.GruposPublicos) {
+      problemas.push(
+        "Equipas públicas: esperadas 16, encontradas " +
+        dados.grupos.length
+      );
+    }
+
+    if (dados.jogos.length !== EXPECTED.Jogos) {
+      problemas.push(
+        "Jogos: esperados 24, encontrados " +
+        dados.jogos.length
+      );
+    }
+
+    if (!dados.sorteio) {
+      problemas.push("O documento do sorteio oficial não existe.");
+    } else if (dados.sorteio.dados.realizado !== true) {
+      problemas.push("O sorteio não está marcado como realizado.");
+    }
+
+    return problemas;
   }
 
-  analisarBtn.addEventListener("click", async function () {
-    if (!adminActivo) return;
+  function criarManifesto(dados) {
+    return {
+      Inscricoes: dados.inscricoes,
+      GruposPublicos: dados.grupos,
+      Jogos: dados.jogos,
+      Configuracao: dados.sorteio
+    };
+  }
 
-    analisarBtn.disabled = true;
-    backupBtn.disabled = true;
-    limparBtn.disabled = true;
-    backupCriado = false;
+  function apresentarLista(titulo, documentos) {
+    return titulo + "\n" +
+      documentos.map(doc => "• " + doc.id).join("\n");
+  }
+
+  botaoAnalisar.addEventListener("click", async function () {
+    botaoAnalisar.disabled = true;
+    mostrar("A verificar a conta e os dados...");
+
+    snapshotBackup = null;
     assinaturaBackup = null;
-    areaLimpeza.classList.add("hidden");
-    confirmacao.value = "";
+    backupTransferido = false;
+    confirmacaoBackup.hidden = true;
+    areaLimpeza.hidden = true;
 
-    try {
-      await verificarAdministrador();
-      dadosAnalisados = await lerDadosCompletos();
-
-      const d = dadosAnalisados.dados;
-
-      resultado.innerHTML = `
-        <h4 style="color:var(--gold)">Análise concluída</h4>
-        <p>Inscrições: <b>${d.Inscricoes.length}</b></p>
-        <p>Equipas públicas: <b>${d.GruposPublicos.length}</b></p>
-        <p>Jogos e resultados: <b>${d.Jogos.length}</b></p>
-        <p>Registo do sorteio: <b>${d.Configuracao.sorteioOficial ? "Existe" : "Não existe"}</b></p>
-        <p>Administradores: <b>Preservados</b></p>
-        <p>Contas de autenticação: <b>Preservadas</b></p>
-        <p class="muted">
-          A análise não alterou nem eliminou qualquer documento.
-        </p>
-      `;
-
-      backupBtn.disabled = false;
-
-    } catch (erro) {
-      console.error("Análise oficial:", erro);
-      resultado.textContent =
-        erro.message || "Não foi possível analisar os dados.";
-    } finally {
-      analisarBtn.disabled = false;
-    }
-  });
-
-  backupBtn.addEventListener("click", async function () {
-    if (!adminActivo) return;
-
-    backupBtn.disabled = true;
-    backupBtn.textContent = "A criar cópia...";
+    checkboxBackup.checked = false;
+    campoFrase.value = "";
+    botaoApagar.disabled = true;
 
     try {
       await verificarAdministrador();
 
       const dados = await lerDadosCompletos();
-      const conteudo = JSON.stringify(dados, null, 2);
-      const blob = new Blob(
-        [conteudo],
+      const problemas = validarDados(dados);
+
+      if (problemas.length) {
+        mostrar(
+          "OPERAÇÃO BLOQUEADA.\n\n" +
+          problemas.join("\n") +
+          "\n\nNenhum documento foi apagado."
+        );
+        return;
+      }
+
+      snapshotBackup = dados;
+      assinaturaBackup = assinatura(criarManifesto(dados));
+
+      mostrar(
+        "ANÁLISE CONCLUÍDA.\n\n" +
+        "Inscrições: 16\n" +
+        "Equipas públicas: 16\n" +
+        "Jogos: 24\n" +
+        "Documento de sorteio: 1\n\n" +
+        apresentarLista("INSCRIÇÕES:", dados.inscricoes) +
+        "\n\n" +
+        apresentarLista("EQUIPAS PÚBLICAS:", dados.grupos) +
+        "\n\n" +
+        apresentarLista("JOGOS:", dados.jogos) +
+        "\n\n" +
+        "CONFIGURAÇÃO A APAGAR:\n• Configuracao/sorteioOficial\n\n" +
+        "Total previsto: 57 documentos.\n\n" +
+        "Os dados de administração, as contas Firebase e as regras " +
+        "de segurança serão preservados."
+      );
+
+      areaLimpeza.hidden = false;
+
+    } catch (erro) {
+      mostrar("ERRO: " + erro.message);
+    } finally {
+      botaoAnalisar.disabled = false;
+    }
+  });
+
+  botaoBackup.addEventListener("click", async function () {
+    try {
+      await verificarAdministrador();
+
+      if (!snapshotBackup) {
+        throw new Error("Faz primeiro a análise dos dados.");
+      }
+
+      const dadosAtuais = await lerDadosCompletos();
+
+      if (
+        assinatura(criarManifesto(dadosAtuais)) !== assinaturaBackup
+      ) {
+        throw new Error(
+          "Os dados mudaram desde a análise. Volta a analisar."
+        );
+      }
+
+      const backup = {
+        tipo: "BACKUP_COMPLETO_REVELA_KALOSSOMBECUA",
+        versao: 3,
+        exportadoEm: new Date().toISOString(),
+        dados: {
+          Inscricoes: dadosAtuais.inscricoes,
+          GruposPublicos: dadosAtuais.grupos,
+          Jogos: dadosAtuais.jogos,
+          Configuracao: {
+            sorteioOficial: dadosAtuais.sorteio
+          }
+        },
+        preservados: [
+          "Admins",
+          "Contas Firebase Authentication",
+          "Regras de segurança Firestore"
+        ]
+      };
+
+      const ficheiro = new Blob(
+        [JSON.stringify(backup, null, 2)],
         { type: "application/json;charset=utf-8" }
       );
 
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(ficheiro);
       const link = document.createElement("a");
 
       link.href = url;
       link.download =
-        "backup-completo-revela-" +
+        "BACKUP_COMPLETO_REVELA_KALOSSOMBECUA_" +
         new Date().toISOString().replace(/[:.]/g, "-") +
         ".json";
 
@@ -2006,165 +2097,177 @@ carregarDadosPublicos();
       link.click();
       link.remove();
 
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
 
-      assinaturaBackup = obterAssinatura(dados);
-      backupCriado = true;
+      backupTransferido = true;
+      confirmacaoBackup.hidden = false;
 
-      resultado.insertAdjacentHTML(
-        "beforeend",
-        `
-          <p style="color:#bdf2d9;font-weight:bold">
-            Cópia completa preparada para transferência.
-          </p>
-          <p>
-            O ficheiro contém ${dados.dados.Inscricoes.length} inscrições,
-            ${dados.dados.GruposPublicos.length} equipas públicas e
-            ${dados.dados.Jogos.length} jogos.
-          </p>
-          <p class="muted">
-            Confirme que o ficheiro foi guardado no seu dispositivo
-            antes de avançar.
-          </p>
-        `
+      mostrar(
+        "A transferência do backup foi iniciada.\n\n" +
+        "Confirma que o ficheiro foi realmente guardado " +
+        "no teu dispositivo antes de prosseguir."
       );
-
-      areaLimpeza.classList.remove("hidden");
 
     } catch (erro) {
-      console.error("Backup completo:", erro);
-      backupCriado = false;
-      assinaturaBackup = null;
-      resultado.insertAdjacentHTML(
-        "beforeend",
-        '<p style="color:#ffd0d0">Não foi possível criar a cópia completa.</p>'
-      );
-    } finally {
-      backupBtn.disabled = false;
-      backupBtn.textContent = "2. CRIAR CÓPIA COMPLETA";
+      mostrar("BACKUP NÃO CONCLUÍDO: " + erro.message);
     }
   });
 
-  confirmacao.addEventListener("input", function () {
-    limparBtn.disabled =
-      !backupCriado ||
-      confirmacao.value.trim() !== FRASE_CONFIRMAR;
-  });
+  function atualizarBotao() {
+    const autorizado =
+      backupTransferido &&
+      checkboxBackup.checked &&
+      campoFrase.value.trim() === PHRASE;
 
-  limparBtn.addEventListener("click", async function () {
-    if (!adminActivo || !backupCriado) return;
+    botaoApagar.disabled = !autorizado;
+    botaoApagar.style.opacity = autorizado ? "1" : ".6";
+  }
 
-    if (confirmacao.value.trim() !== FRASE_CONFIRMAR) {
-      alert("A frase de confirmação não está correcta.");
-      return;
-    }
+  checkboxBackup.addEventListener("change", atualizarBotao);
+  campoFrase.addEventListener("input", atualizarBotao);
 
-    const mensagem =
-      "ÚLTIMA CONFIRMAÇÃO\n\n" +
-      "Serão eliminados todos os documentos das colecções:\n\n" +
-      "• Inscricoes\n" +
-      "• GruposPublicos\n" +
-      "• Jogos\n" +
-      "• Configuracao/sorteioOficial\n\n" +
-      "Os administradores, as contas de acesso e as regras de segurança serão preservados.\n\n" +
-      "Esta operação não pode ser desfeita.\n\n" +
-      "Deseja realmente continuar?";
+  botaoApagar.addEventListener("click", async function () {
+    if (botaoApagar.disabled) return;
 
-    if (!confirm(mensagem)) return;
+    const confirmacao = confirm(
+      "ATENÇÃO!\n\n" +
+      "Serão apagados exactamente:\n" +
+      "16 inscrições de teste\n" +
+      "16 equipas públicas\n" +
+      "24 jogos\n" +
+      "1 documento de sorteio\n\n" +
+      "Total: 57 documentos.\n\n" +
+      "Admins, contas Firebase e regras de segurança serão preservados.\n\n" +
+      "Tens a certeza de que guardaste o backup e queres continuar?"
+    );
 
-    limparBtn.disabled = true;
-    limparBtn.textContent = "A verificar e preparar...";
+    if (!confirmacao) return;
+
+    botaoApagar.disabled = true;
+    mostrar("A verificar novamente os dados antes da operação...");
 
     try {
       await verificarAdministrador();
 
-      // Voltar a ler tudo para impedir uma limpeza com
-      // dados diferentes daqueles que foram guardados.
-      const dadosActuais = await lerDadosCompletos();
+      if (!backupTransferido || !checkboxBackup.checked) {
+        throw new Error("A confirmação do backup não foi concluída.");
+      }
 
-      if (obterAssinatura(dadosActuais) !== assinaturaBackup) {
+      if (campoFrase.value.trim() !== PHRASE) {
+        throw new Error("A frase de autorização está incorrecta.");
+      }
+
+      /*
+       * Esta leitura final é usada tanto para verificar os dados
+       * como para recolher as referências que serão apagadas.
+       */
+      const dadosFinais = await lerDadosCompletos();
+      const problemas = validarDados(dadosFinais);
+
+      if (problemas.length) {
         throw new Error(
-          "Os dados mudaram depois da cópia de segurança. Faça uma nova análise e crie uma nova cópia antes de tentar novamente."
+          "Os números já não correspondem ao conjunto de teste:\n" +
+          problemas.join("\n")
         );
       }
 
-      const coleccoes = [
-        "Inscricoes",
-        "GruposPublicos",
-        "Jogos"
-      ];
-
-      const referencias = [];
-
-      for (const nome of coleccoes) {
-        const snap = await db.collection(nome).get();
-        snap.docs.forEach(doc => referencias.push(doc.ref));
-      }
-
-      const sorteioRef = db.collection("Configuracao")
-        .doc("sorteioOficial");
-
-      const sorteioDoc = await sorteioRef.get();
-
-      if (sorteioDoc.exists) {
-        referencias.push(sorteioRef);
-      }
-
-      // Os lotes são divididos para respeitar o limite
-      // de operações de cada lote do Firestore.
-      for (let inicio = 0; inicio < referencias.length; inicio += 450) {
-        const lote = db.batch();
-        const parte = referencias.slice(inicio, inicio + 450);
-
-        parte.forEach(ref => lote.delete(ref));
-
-        await lote.commit();
-      }
-
-      backupCriado = false;
-      assinaturaBackup = null;
-      dadosAnalisados = null;
-      confirmacao.value = "";
-      areaLimpeza.classList.add("hidden");
-
-      resultado.innerHTML = `
-        <h4 style="color:var(--gold)">Preparação concluída</h4>
-        <p style="color:#bdf2d9;font-weight:bold">
-          Os dados de teste seleccionados foram eliminados.
-        </p>
-        <p>
-          As colecções Inscricoes, GruposPublicos e Jogos foram limpas,
-          assim como o documento Configuracao/sorteioOficial.
-        </p>
-        <p>
-          A coleção Admins, as contas de autenticação e as regras
-          de segurança não foram seleccionadas para eliminação.
-        </p>
-        <p class="muted">
-          O campeonato está preparado para receber novas inscrições.
-        </p>
-      `;
-
-      await carregarDadosPublicos();
-      await carregarPainelAdmin();
-
-    } catch (erro) {
-      console.error("Limpeza oficial:", erro);
-
-      resultado.insertAdjacentHTML(
-        "beforeend",
-        `<p style="color:#ffd0d0">${escapar(erro.message || "A operação não foi concluída.")}</p>`
+      const assinaturaFinal = assinatura(
+        criarManifesto(dadosFinais)
       );
 
-      limparBtn.disabled = false;
+      if (assinaturaFinal !== assinaturaBackup) {
+        throw new Error(
+          "Os dados foram alterados desde o backup. " +
+          "A limpeza foi cancelada."
+        );
+      }
 
-    } finally {
-      limparBtn.textContent = "ELIMINAR DADOS DE TESTE";
+      const referencias = [
+        ...dadosFinais.referencias.inscricoes,
+        ...dadosFinais.referencias.grupos,
+        ...dadosFinais.referencias.jogos
+      ];
+
+      if (dadosFinais.referencias.sorteio) {
+        referencias.push(dadosFinais.referencias.sorteio);
+      }
+
+      if (referencias.length !== 57) {
+        throw new Error(
+          "A quantidade de documentos não é 57. Operação cancelada."
+        );
+      }
+
+      /*
+       * Uma única operação batch:
+       * ou os 57 documentos são apagados,
+       * ou a operação falha sem apagar parcialmente o conjunto.
+       */
+      const lote = database.batch();
+
+      referencias.forEach(ref => lote.delete(ref));
+
+      await lote.commit();
+
+      mostrar(
+        "A operação de limpeza foi concluída.\n\n" +
+        "A confirmar o estado final das colecções..."
+      );
+
+      const [inscricoesDepois, gruposDepois, jogosDepois, sorteioDepois] =
+        await Promise.all([
+          database.collection("Inscricoes").get(),
+          database.collection("GruposPublicos").get(),
+          database.collection("Jogos").get(),
+          database.collection("Configuracao")
+            .doc("sorteioOficial").get()
+        ]);
+
+      if (
+        inscricoesDepois.size !== 0 ||
+        gruposDepois.size !== 0 ||
+        jogosDepois.size !== 0 ||
+        sorteioDepois.exists
+      ) {
+        throw new Error(
+          "A limpeza foi enviada, mas a verificação final detectou " +
+          "documentos ainda existentes. Consulta a base de dados."
+        );
+      }
+
+      mostrar(
+        "LIMPEZA CONCLUÍDA E VERIFICADA.\n\n" +
+        "Inscrições de teste: 0\n" +
+        "Equipas públicas de teste: 0\n" +
+        "Jogos de teste: 0\n" +
+        "Sorteio antigo: removido\n\n" +
+        "Foram preservados:\n" +
+        "• Administradores\n" +
+        "• Contas Firebase Authentication\n" +
+        "• Regras de segurança Firestore\n" +
+        "• Outros documentos de Configuracao\n\n" +
+        "O site está preparado para receber as equipas verdadeiras.\n\n" +
+        "Actualiza a página para carregar o estado novo."
+      );
+
+      areaLimpeza.hidden = true;
+
+    } catch (erro) {
+      mostrar(
+        "OPERAÇÃO CANCELADA OU COM ERRO:\n\n" +
+        erro.message +
+        "\n\nNão repitas a operação sem verificar primeiro " +
+        "o estado actual dos dados."
+      );
+
+      botaoApagar.disabled = false;
+      atualizarBotao();
     }
   });
 
 })();
 </script>
+
 </body>
 </html>
 
